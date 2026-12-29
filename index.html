@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Champion's Journey - Companion de Mesa</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 40px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    h1 { font-size: 1.2rem; margin: 0; color: var(--accent); }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab {
+      background: var(--card); color: var(--text); border: 1px solid #475569;
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid #334155; }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; }
+    .btn {
+      background: var(--card-light); color: var(--text); border: none; border-radius: 8px;
+      padding: 6px 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.12); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 4px 10px; font-size: 0.9rem; }
+    .val { font-weight: 700; font-size: 1.05rem; min-width: 36px; text-align: center; }
+    .dice-box {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 58px; height: 58px; border-radius: 12px; background: #0f172a;
+      border: 2px solid var(--accent); font-size: 1.6rem; font-weight: 800; margin: 4px;
+    }
+    .pill {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.78rem;
+      background: #0f172a; color: var(--muted); border: 1px solid #475569;
+    }
+    .hidden { display: none; }
+    input[type="text"] {
+      background: #0f172a; border: 1px solid #475569; color: var(--text);
+      border-radius: 8px; padding: 4px 8px; width: 130px; font-weight: 600;
+    }
+    ul.compact { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚡ Champion's Journey · Companion</h1>
+    <button class="btn btn-danger btn-sm" onclick="resetGame()">Nueva partida</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('jugadores', this)">4 Jugadores</button>
+    <button class="tab" onclick="showTab('dados', this)">Dados y Rutas</button>
+    <button class="tab" onclick="showTab('reglas', this)">Reglas rápidas</button>
+  </div>
+
+  <!-- PESTAÑA 1: 4 JUGADORES -->
+  <section id="tab-jugadores" class="grid"></section>
+
+  <!-- PESTAÑA 2: DADOS -->
+  <section id="tab-dados" class="card hidden">
+    <h2>Lanzador rápido</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      <button class="btn btn-accent" onclick="roll2d6()">Doble d6 (Rutas)</button>
+      <button class="btn" onclick="rollDie(6, 'd6 Líder / General')">1d6</button>
+      <button class="btn" onclick="rollDie(10, 'd10 Huevo Extraño')">1d10 (Huevo)</button>
+      <button class="btn" onclick="rollDie(12, 'd12 Alto Mando')">1d12 (Alto Mando)</button>
+    </div>
+    <div id="dice-result" style="min-height:70px;">
+      <span class="pill">Pulsa un botón para lanzar</span>
+    </div>
+  </section>
+
+  <!-- PESTAÑA 3: REGLAS RÁPIDAS -->
+  <section id="tab-reglas" class="card hidden">
+    <h2>Referencia Mapa Rápido (v.2.2)</h2>
+    <ul class="compact">
+      <li><strong>Ratios de captura (5 intentos):</strong> 0 medallas = Pokéball · 1–2 = Superball · 3–4 = Ultraball.</li>
+      <li><strong>Premios de Líderes:</strong> T1: +30 XP / 350 ₽ · T2: +50 XP / 550 ₽ · T3: +70 XP / 750 ₽ · T4: +90 XP / 950 ₽.</li>
+      <li><strong>Huevo Extraño:</strong> eclosiona tras 4 turnos (tira 1d10).</li>
+      <li><strong>Fósiles:</strong> se pueden revivir al conseguir 3 medallas.</li>
+      <li><strong>Cartas retiradas del mazo Journey:</strong> Vuelo, Corte, Superrepelente, Reloj, Rebobinar, Cara B, Eusine, Joven Chano y Plantación.</li>
+    </ul>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'cj_companion_v1';
+
+    const defaultState = () => ({
+      inCombat: false,
+      players: [1, 2, 3, 4].map(i => ({
+        name: `Entrenador ${i}`,
+        hp: 20,
+        xp: 0,
+        money: 0,
+        badges: 0,
+        egg: 0
+      }))
+    });
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState();
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function ballByBadges(b) {
+      if (b >= 3) return 'Ultraball';
+      if (b >= 1) return 'Superball';
+      return 'Pokéball';
+    }
+
+    function renderPlayers() {
+      const container = document.getElementById('tab-jugadores');
+      container.innerHTML = state.players.map((p, idx) => `
+        <div class="card">
+          <h2>
+            <input type="text" value="${p.name}" onchange="updateField(${idx}, 'name', this.value)" />
+            <span class="pill">${ballByBadges(p.badges)}</span>
+          </h2>
+
+          <div class="row">
+            <span>❤️ PS</span>
+            <div>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'hp', -1)">-1</button>
+              <span class="val">${p.hp}</span>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'hp', 1)">+1</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span>⭐ Tanque XP</span>
+            <div>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'xp', -10)">-10</button>
+              <span class="val">${p.xp}</span>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'xp', 10)">+10</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span>💰 ₽</span>
+            <div>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'money', -50)">-50</button>
+              <span class="val">${p.money}</span>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'money', 50)">+50</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span>🏅 Medallas (0-4)</span>
+            <div>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'badges', -1, 0, 4)">-</button>
+              <span class="val">${p.badges}</span>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'badges', 1, 0, 4)">+</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span>🥚 Huevo (0-4)</span>
+            <div>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'egg', -1, 0, 4)">-</button>
+              <span class="val">${p.egg}/4</span>
+              <button class="btn btn-sm" onclick="adjust(${idx}, 'egg', 1, 0, 4)">+</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateField(idx, field, value) {
+      state.players[idx][field] = value;
+      save();
+    }
+
+    function adjust(idx, field, delta, min = 0, max = 99999) {
+      const next = state.players[idx][field] + delta;
+      state.players[idx][field] = Math.max(min, Math.min(max, next));
+      save();
+      renderPlayers();
+    }
+
+    function resetGame() {
+      if (!confirm('¿Reiniciar todos los contadores de la partida?')) return;
+      state = defaultState();
+      save();
+      renderPlayers();
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function roll2d6() {
+      const a = 1 + Math.floor(Math.random() * 6);
+      const b = 1 + Math.floor(Math.random() * 6);
+      document.getElementById('dice-result').innerHTML = `
+        <div class="dice-box">${a}</div>
+        <div class="dice-box">${b}</div>
+        <div style="margin-top:8px; color:var(--muted); font-size:0.9rem;">
+          Puedes leerlo como <strong>${a}-${b}</strong> o <strong>${b}-${a}</strong> en la tabla de la isla.
+        </div>
+      `;
+    }
+
+    function rollDie(sides, label) {
+      const n = 1 + Math.floor(Math.random() * sides);
+      document.getElementById('dice-result').innerHTML = `
+        <div class="dice-box">${n}</div>
+        <div style="margin-top:8px; color:var(--muted); font-size:0.9rem;">
+          Resultado de <strong>${label}</strong>
+        </div>
+      `;
+    }
+
+    renderPlayers();
+  </script>
+</body>
+</html>
