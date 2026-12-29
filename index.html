@@ -12,224 +12,473 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #f97316;
-      --accent-hover: #ea580c;
       --ok: #22c55e;
       --danger: #ef4444;
+      --warn: #eab308;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 40px; }
-    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 48px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     h1 { font-size: 1.2rem; margin: 0; color: var(--accent); }
+    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
     .tab {
       background: var(--card); color: var(--text); border: 1px solid #475569;
-      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
+      padding: 8px 13px; border-radius: 10px; cursor: pointer; font-weight: 600;
     }
     .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 12px; }
     .card { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid #334155; }
-    .card h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; }
+    .card h2 { margin: 0 0 10px; font-size: 1.03rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 7px 0; }
     .btn {
       background: var(--card-light); color: var(--text); border: none; border-radius: 8px;
-      padding: 6px 12px; font-weight: 600; cursor: pointer;
+      padding: 7px 12px; font-weight: 600; cursor: pointer;
     }
-    .btn:hover { filter: brightness(1.12); }
+    .btn:hover { filter: brightness(1.14); }
     .btn-accent { background: var(--accent); color: #fff; }
+    .btn-ok { background: var(--ok); color: #052e16; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 4px 10px; font-size: 0.9rem; }
-    .val { font-weight: 700; font-size: 1.05rem; min-width: 36px; text-align: center; }
-    .dice-box {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 58px; height: 58px; border-radius: 12px; background: #0f172a;
-      border: 2px solid var(--accent); font-size: 1.6rem; font-weight: 800; margin: 4px;
-    }
+    .btn-sm { padding: 4px 9px; font-size: 0.88rem; }
+    .val { font-weight: 700; font-size: 1.02rem; min-width: 34px; text-align: center; }
     .pill {
       display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.78rem;
       background: #0f172a; color: var(--muted); border: 1px solid #475569;
     }
+    .pill-ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .pill-warn { color: #fde047; border-color: #854d0e; background: #422006; }
     .hidden { display: none; }
-    input[type="text"] {
+    input, select {
       background: #0f172a; border: 1px solid #475569; color: var(--text);
-      border-radius: 8px; padding: 4px 8px; width: 130px; font-weight: 600;
+      border-radius: 8px; padding: 6px 9px; font-weight: 600;
     }
-    ul.compact { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    .tray {
+      background: radial-gradient(circle at center, #14532d 0%, #052e16 100%);
+      border: 2px solid #166534; border-radius: 16px; padding: 22px 14px;
+      min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; overflow: hidden; position: relative;
+    }
+    .dice-stage { display: flex; gap: 22px; align-items: center; justify-content: center; flex-wrap: wrap; perspective: 700px; }
+    .cube-wrap { width: 74px; height: 74px; cursor: pointer; }
+    .cube-wrap.throw { animation: bounceThrow 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes bounceThrow {
+      0% { transform: translateY(-70px) scale(0.85); }
+      45% { transform: translateY(10px) scale(1.06); }
+      72% { transform: translateY(-16px) scale(0.98); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .cube {
+      width: 100%; height: 100%; position: relative; transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+    .face {
+      position: absolute; width: 74px; height: 74px; border-radius: 14px;
+      background: #f8fafc; border: 2px solid #cbd5e1;
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      padding: 10px; place-items: center; box-shadow: inset 0 0 8px rgba(15,23,42,0.18);
+    }
+    .pip { width: 12px; height: 12px; border-radius: 50%; background: #0f172a; }
+    .pip.red { background: #dc2626; width: 14px; height: 14px; }
+    .f1 { transform: rotateY(0deg) translateZ(37px); }
+    .f6 { transform: rotateY(180deg) translateZ(37px); }
+    .f2 { transform: rotateY(90deg) translateZ(37px); }
+    .f5 { transform: rotateY(-90deg) translateZ(37px); }
+    .f3 { transform: rotateX(90deg) translateZ(37px); }
+    .f4 { transform: rotateX(-90deg) translateZ(37px); }
+    .poly-die {
+      width: 82px; height: 82px; border-radius: 18px; background: #f8fafc; color: #0f172a;
+      border: 3px solid var(--accent); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-weight: 900; font-size: 1.8rem;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.45);
+    }
+    .poly-die.spin { animation: polySpin 0.65s ease-out; }
+    @keyframes polySpin {
+      0% { transform: rotate(-28deg) scale(0.75) translateY(-28px); }
+      60% { transform: rotate(16deg) scale(1.08) translateY(6px); }
+      100% { transform: rotate(0deg) scale(1) translateY(0); }
+    }
+    .poly-die small { font-size: 0.7rem; color: #475569; text-transform: uppercase; }
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+    .item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    ul.compact { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
   </style>
 </head>
 <body>
   <header>
     <h1>⚡ Champion's Journey · Companion</h1>
-    <button class="btn btn-danger btn-sm" onclick="resetGame()">Nueva partida</button>
+    <div class="toolbar">
+      <button id="combat-btn" class="btn btn-sm" onclick="toggleCombat()">Combate: OFF</button>
+      <button class="btn btn-sm" onclick="exportSave()">Exportar JSON</button>
+      <button class="btn btn-sm" onclick="document.getElementById('import-file').click()">Importar JSON</button>
+      <input id="import-file" type="file" accept=".json" class="hidden" onchange="importSave(event)" />
+      <button class="btn btn-danger btn-sm" onclick="resetGame()">Nueva partida</button>
+    </div>
   </header>
 
   <div class="tabs">
     <button class="tab active" onclick="showTab('jugadores', this)">4 Jugadores</button>
-    <button class="tab" onclick="showTab('dados', this)">Dados y Rutas</button>
+    <button class="tab" onclick="showTab('dados', this)">Dados, Islas y Líderes</button>
+    <button class="tab" onclick="showTab('pokedex', this)">Pokédex y Erratas</button>
+    <button class="tab" onclick="showTab('journey', this)">Mazo Journey</button>
     <button class="tab" onclick="showTab('reglas', this)">Reglas rápidas</button>
   </div>
 
-  <!-- PESTAÑA 1: 4 JUGADORES -->
+  <!-- 1. 4 JUGADORES -->
   <section id="tab-jugadores" class="grid"></section>
 
-  <!-- PESTAÑA 2: DADOS -->
-  <section id="tab-dados" class="card hidden">
-    <h2>Lanzador rápido</h2>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-      <button class="btn btn-accent" onclick="roll2d6()">Doble d6 (Rutas)</button>
-      <button class="btn" onclick="rollDie(6, 'd6 Líder / General')">1d6</button>
-      <button class="btn" onclick="rollDie(10, 'd10 Huevo Extraño')">1d10 (Huevo)</button>
-      <button class="btn" onclick="rollDie(12, 'd12 Alto Mando')">1d12 (Alto Mando)</button>
+  <!-- 2. DADOS, ISLAS Y LÍDERES -->
+  <section id="tab-dados" class="grid hidden">
+    <div class="card">
+      <h2>Simulador de Dados</h2>
+      <div class="toolbar" style="margin-bottom:10px;">
+        <button class="btn btn-accent" onclick="throw2d6()">Lanzar 2d6 (Ruta)</button>
+        <button class="btn" onclick="throwPoly(6, 'd6 Líder')">1d6</button>
+        <button class="btn" onclick="throwPoly(10, 'd10 Huevo')">1d10</button>
+        <button class="btn" onclick="throwPoly(12, 'd12 Alto Mando')">1d12</button>
+      </div>
+      <div class="tray">
+        <div id="dice-stage" class="dice-stage"></div>
+        <div id="dice-caption" class="pill">Toca un botón o un dado para lanzar</div>
+      </div>
+      <div id="order-controls" class="row hidden" style="margin-top:10px;">
+        <span class="pill" id="combo-label"></span>
+        <div>
+          <button class="btn btn-sm" onclick="setOrder('ab')">Orden A-B</button>
+          <button class="btn btn-sm" onclick="setOrder('ba')">Orden B-A</button>
+        </div>
+      </div>
     </div>
-    <div id="dice-result" style="min-height:70px;">
-      <span class="pill">Pulsa un botón para lanzar</span>
+
+    <div class="card">
+      <h2>Islas (2d6) y Líderes sin repetir</h2>
+      <div class="row">
+        <select id="island-select" onchange="renderIsland()" style="flex:1;"></select>
+        <button class="btn btn-sm btn-accent" onclick="assignLeader()">Asignar Líder (1d6)</button>
+      </div>
+      <div id="island-info" class="item" style="margin-top:8px;"></div>
+
+      <h2 style="margin-top:14px;">Liga Naranja · Alto Mando (4× d12)</h2>
+      <div class="row">
+        <button class="btn btn-sm btn-ok" onclick="rollEliteFour()">Sortear Alto Mando</button>
+        <button class="btn btn-sm" onclick="winEliteBattle()">+1 Victoria (+1 Revivir)</button>
+      </div>
+      <div id="elite-info" class="item" style="margin-top:8px;"></div>
     </div>
   </section>
 
-  <!-- PESTAÑA 3: REGLAS RÁPIDAS -->
+  <!-- 3. POKÉDEX Y ERRATAS -->
+  <section id="tab-pokedex" class="card hidden">
+    <h2>Pokédex · Fuente única (con parches v.2.2)</h2>
+    <div class="row">
+      <input id="dex-search" type="text" placeholder="Buscar Pokémon o nº (ej. Seaking, 193)..." oninput="renderPokedex()" style="flex:1;" />
+      <span class="pill pill-ok">Parches activos: Seaking · Yanma · Agua</span>
+    </div>
+    <div id="dex-list" class="list" style="margin-top:10px;"></div>
+  </section>
+
+  <!-- 4. MAZO JOURNEY -->
+  <section id="tab-journey" class="grid hidden">
+    <div class="card">
+      <h2>Mazo Journey (sin retiradas)</h2>
+      <div class="toolbar" style="margin-bottom:10px;">
+        <button class="btn btn-accent" onclick="drawJourney()">Robar carta</button>
+        <button class="btn" onclick="shuffleDeck()">Barajar descarte</button>
+        <span class="pill" id="deck-count"></span>
+      </div>
+      <div id="drawn-card" class="item"></div>
+      <div style="margin-top:10px;">
+        <span class="pill pill-warn">Ultra Objetos permitidos: 6</span>
+        <div id="ultra-list" class="list" style="margin-top:8px; max-height:190px;"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Historial de robo y bloqueadas</h2>
+      <div id="journey-history" class="list" style="margin-bottom:12px; max-height:170px;"></div>
+      <span class="pill">Retiradas en Mapa Rápido (bloqueadas)</span>
+      <ul class="compact" id="banned-list"></ul>
+    </div>
+  </section>
+
+  <!-- 5. REGLAS RÁPIDAS -->
   <section id="tab-reglas" class="card hidden">
     <h2>Referencia Mapa Rápido (v.2.2)</h2>
     <ul class="compact">
       <li><strong>Ratios de captura (5 intentos):</strong> 0 medallas = Pokéball · 1–2 = Superball · 3–4 = Ultraball.</li>
       <li><strong>Premios de Líderes:</strong> T1: +30 XP / 350 ₽ · T2: +50 XP / 550 ₽ · T3: +70 XP / 750 ₽ · T4: +90 XP / 950 ₽.</li>
-      <li><strong>Huevo Extraño:</strong> eclosiona tras 4 turnos (tira 1d10).</li>
-      <li><strong>Fósiles:</strong> se pueden revivir al conseguir 3 medallas.</li>
-      <li><strong>Cartas retiradas del mazo Journey:</strong> Vuelo, Corte, Superrepelente, Reloj, Rebobinar, Cara B, Eusine, Joven Chano y Plantación.</li>
+      <li><strong>Huevo Extraño:</strong> eclosiona tras 4 turnos (1d10).</li>
+      <li><strong>Fósiles:</strong> revivir al conseguir 3 medallas.</li>
+      <li><strong>Isla Shamouti:</strong> Dadocarina disponible al llegar a 4 medallas.</li>
     </ul>
   </section>
 
   <script>
-    const STORAGE_KEY = 'cj_companion_v1';
+    const STORAGE_KEY = 'cj_companion_v2';
+
+    const ISLANDS = [
+      { id: 'rosada', name: 'Isla Rosada (Tier 1)', leaderReward: '+30 XP / 350 ₽', table: { '1-2': 'Caterpie', '3-4': 'Pidgey', '5-6': 'Rattata' } },
+      { id: 'valencia', name: 'Isla Valencia (Inicial)', leaderReward: 'Laboratorio del Prof. Ivy', table: { '1-3': 'Oddish', '4-6': 'Bellsprout' } },
+      { id: 'turi', name: 'Isla Turi (Tier 2)', leaderReward: '+50 XP / 550 ₽', table: { '1-3': 'Poliwag', '4-6': 'Goldeen' } },
+      { id: 'naranja', name: 'Archipiélago Naranja (Tier 3)', leaderReward: '+70 XP / 750 ₽', table: { '1-2': 'Tentacool', '3-4': 'Shellder', '5-6': 'Krabby' } },
+      { id: 'shamouti', name: 'Isla Shamouti (Tier 4)', leaderReward: '+90 XP / 950 ₽ · Dadocarina', table: { '1-3': 'Lapras', '4-6': 'Slowpoke' } }
+    ];
+
+    const LEADERS = ['Brock', 'Misty', 'Lt. Surge', 'Erika', 'Koga', 'Sabrina', 'Blaine', 'Giovanni', 'Cissy', 'Danny', 'Luana'];
+
+    const POKEDEX = [
+      { num: '119/151', name: 'Seaking', patch: 'CORREGIDO', hp: 14, atk: '4 / Crít 7', note: 'Sustituye a la versión antigua de Kanto.' },
+      { num: '193/251', name: 'Yanma', patch: 'CORREGIDO', hp: 13, atk: '3 / Crít 6', note: 'Sustituye a la versión antigua de Johto.' },
+      { num: '130/151', name: 'Gyarados', patch: 'ACTUALIZADO', hp: 20, atk: '6 / Crít 10', note: 'Usa el parche de cartas actualizadas de agua.' },
+      { num: '170/251', name: 'Chinchou', patch: 'ACTUALIZADO', hp: 10, atk: '2 / Crít 5', note: 'Revisar errata de agua/Johto antes de combatir.' },
+      { num: '171/251', name: 'Lanturn', patch: 'ACTUALIZADO', hp: 16, atk: '4 / Crít 8', note: 'Usa el parche actualizado de Kanto/Johto.' },
+      { num: '131/151', name: 'Lapras', patch: 'BASE', hp: 19, atk: '5 / Crít 9', note: 'Encuentro habitual en zonas acuáticas / Shamouti.' }
+    ];
+
+    const BANNED_JOURNEY = ['Vuelo', 'Corte', 'Superrepelente', 'Reloj', 'Rebobinar', 'Cara B', 'Eusine', 'Joven Chano', 'Plantación'];
+    const ULTRA_ITEMS = ['Acero revestido', 'Piedra Solar', 'Roca del Rey', 'Escama Dragón', 'Mejora', 'Piedra Día'];
+    const BASE_DECK = [
+      { name: 'Poción', type: 'Objeto', text: 'Cura PS en mesa según regla.' },
+      { name: 'Cambio de Entrenador', type: 'Evento', text: 'Reordena turno o apoyo.' },
+      { name: 'Bayas', type: 'Objeto', text: 'Recupera estado o PS menor.' },
+      { name: 'Entrenamiento Intensivo', type: 'Evento', text: 'Suma XP al tanque (fuera de combate).' },
+      { name: 'Caramelo Raro', type: 'Objeto', text: 'Apoyo de evolución.' }
+    ];
+
+    const CUBE_ROTATIONS = {
+      1: 'rotateX(0deg) rotateY(0deg)',
+      2: 'rotateX(0deg) rotateY(-90deg)',
+      3: 'rotateX(-90deg) rotateY(0deg)',
+      4: 'rotateX(90deg) rotateY(0deg)',
+      5: 'rotateX(0deg) rotateY(90deg)',
+      6: 'rotateX(0deg) rotateY(180deg)'
+    };
 
     const defaultState = () => ({
       inCombat: false,
-      players: [1, 2, 3, 4].map(i => ({
-        name: `Entrenador ${i}`,
-        hp: 20,
-        xp: 0,
-        money: 0,
-        badges: 0,
-        egg: 0
-      }))
+      players: [1, 2, 3, 4].map(i => ({ name: `Entrenador ${i}`, hp: 20, xp: 0, money: 0, badges: 0, egg: 0, revives: 0 })),
+      assignedLeaders: {},
+      eliteFour: [],
+      eliteWins: 0,
+      deck: [...BASE_DECK].sort(() => Math.random() - 0.5),
+      discard: [],
+      history: [],
+      last2d6: null
     });
 
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState();
 
-    function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function ballByBadges(b) { return b >= 3 ? 'Ultraball' : b >= 1 ? 'Superball' : 'Pokéball'; }
 
-    function ballByBadges(b) {
-      if (b >= 3) return 'Ultraball';
-      if (b >= 1) return 'Superball';
-      return 'Pokéball';
+    function toggleCombat() {
+      state.inCombat = !state.inCombat;
+      save();
+      renderCombatBtn();
+    }
+    function renderCombatBtn() {
+      const btn = document.getElementById('combat-btn');
+      btn.textContent = state.inCombat ? 'Combate: ON (XP bloqueada)' : 'Combate: OFF';
+      btn.className = 'btn btn-sm ' + (state.inCombat ? 'btn-danger' : 'btn-ok');
     }
 
     function renderPlayers() {
-      const container = document.getElementById('tab-jugadores');
-      container.innerHTML = state.players.map((p, idx) => `
+      const el = document.getElementById('tab-jugadores');
+      el.innerHTML = state.players.map((p, i) => `
         <div class="card">
           <h2>
-            <input type="text" value="${p.name}" onchange="updateField(${idx}, 'name', this.value)" />
+            <input type="text" value="${p.name}" onchange="updateName(${i}, this.value)" style="width:125px;" />
             <span class="pill">${ballByBadges(p.badges)}</span>
           </h2>
-
-          <div class="row">
-            <span>❤️ PS</span>
-            <div>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'hp', -1)">-1</button>
-              <span class="val">${p.hp}</span>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'hp', 1)">+1</button>
-            </div>
-          </div>
-
-          <div class="row">
-            <span>⭐ Tanque XP</span>
-            <div>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'xp', -10)">-10</button>
-              <span class="val">${p.xp}</span>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'xp', 10)">+10</button>
-            </div>
-          </div>
-
-          <div class="row">
-            <span>💰 ₽</span>
-            <div>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'money', -50)">-50</button>
-              <span class="val">${p.money}</span>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'money', 50)">+50</button>
-            </div>
-          </div>
-
-          <div class="row">
-            <span>🏅 Medallas (0-4)</span>
-            <div>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'badges', -1, 0, 4)">-</button>
-              <span class="val">${p.badges}</span>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'badges', 1, 0, 4)">+</button>
-            </div>
-          </div>
-
-          <div class="row">
-            <span>🥚 Huevo (0-4)</span>
-            <div>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'egg', -1, 0, 4)">-</button>
-              <span class="val">${p.egg}/4</span>
-              <button class="btn btn-sm" onclick="adjust(${idx}, 'egg', 1, 0, 4)">+</button>
-            </div>
+          <div class="row"><span>❤️ PS</span><div><button class="btn btn-sm" onclick="adj(${i},'hp',-1)">-1</button><span class="val">${p.hp}</span><button class="btn btn-sm" onclick="adj(${i},'hp',1)">+1</button></div></div>
+          <div class="row"><span>⭐ Tanque XP</span><div><button class="btn btn-sm" onclick="adj(${i},'xp',-10)">-10</button><span class="val">${p.xp}</span><button class="btn btn-sm" onclick="adj(${i},'xp',10)">+10</button></div></div>
+          <div class="row"><span>💰 ₽</span><div><button class="btn btn-sm" onclick="adj(${i},'money',-50)">-50</button><span class="val">${p.money}</span><button class="btn btn-sm" onclick="adj(${i},'money',50)">+50</button></div></div>
+          <div class="row"><span>🏅 Medallas</span><div><button class="btn btn-sm" onclick="adj(${i},'badges',-1,0,4)">-</button><span class="val">${p.badges}/4</span><button class="btn btn-sm" onclick="adj(${i},'badges',1,0,4)">+</button></div></div>
+          <div class="row"><span>🥚 Huevo</span><div><button class="btn btn-sm" onclick="adj(${i},'egg',-1,0,4)">-</button><span class="val">${p.egg}/4</span><button class="btn btn-sm" onclick="adj(${i},'egg',1,0,4)">+</button></div></div>
+          <div class="row"><span>💫 Revivir</span><div><button class="btn btn-sm" onclick="adj(${i},'revives',-1,0,99)">-</button><span class="val">${p.revives}</span><button class="btn btn-sm" onclick="adj(${i},'revives',1,0,99)">+</button></div></div>
+          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+            ${p.badges >= 3 ? '<span class="pill pill-ok">Fósiles OK</span>' : '<span class="pill">Fósiles: 3 med.</span>'}
+            ${p.badges >= 4 ? '<span class="pill pill-ok">Shamouti OK</span>' : ''}
           </div>
         </div>
       `).join('');
     }
-
-    function updateField(idx, field, value) {
-      state.players[idx][field] = value;
-      save();
+    function updateName(i, v) { state.players[i].name = v; save(); }
+    function adj(i, f, d, min = 0, max = 99999) {
+      if (f === 'xp' && state.inCombat && d > 0) {
+        alert('Estás en combate: desactiva "Combate: ON" para repartir XP del tanque.');
+        return;
+      }
+      state.players[i][f] = Math.max(min, Math.min(max, state.players[i][f] + d));
+      save(); renderPlayers();
     }
 
-    function adjust(idx, field, delta, min = 0, max = 99999) {
-      const next = state.players[idx][field] + delta;
-      state.players[idx][field] = Math.max(min, Math.min(max, next));
+    function pipGrid(n) {
+      const map = {
+        1: [0,0,0, 0,1,0, 0,0,0],
+        2: [1,0,0, 0,0,0, 0,0,1],
+        3: [1,0,0, 0,1,0, 0,0,1],
+        4: [1,0,1, 0,0,0, 1,0,1],
+        5: [1,0,1, 0,1,0, 1,0,1],
+        6: [1,0,1, 1,0,1, 1,0,1]
+      };
+      return map[n].map(v => v ? `<span class="pip ${n===1?'red':''}"></span>` : '<span></span>').join('');
+    }
+    function cubeHtml(val, label) {
+      return `
+        <div class="cube-wrap throw" onclick="throw2d6()" title="${label}">
+          <div class="cube" style="transform:${CUBE_ROTATIONS[val]}">
+            <div class="face f1">${pipGrid(1)}</div>
+            <div class="face f2">${pipGrid(2)}</div>
+            <div class="face f3">${pipGrid(3)}</div>
+            <div class="face f4">${pipGrid(4)}</div>
+            <div class="face f5">${pipGrid(5)}</div>
+            <div class="face f6">${pipGrid(6)}</div>
+          </div>
+        </div>`;
+    }
+    function throw2d6() {
+      const a = 1 + Math.floor(Math.random() * 6);
+      const b = 1 + Math.floor(Math.random() * 6);
+      state.last2d6 = { a, b, order: 'ab' };
       save();
-      renderPlayers();
+      document.getElementById('dice-stage').innerHTML = cubeHtml(a, 'Dado A') + cubeHtml(b, 'Dado B');
+      document.getElementById('order-controls').classList.remove('hidden');
+      setOrder('ab');
+    }
+    function setOrder(order) {
+      if (!state.last2d6) return;
+      state.last2d6.order = order;
+      save();
+      const { a, b } = state.last2d6;
+      const [first, second] = order === 'ab' ? [a, b] : [b, a];
+      const island = ISLANDS.find(x => x.id === document.getElementById('island-select').value) || ISLANDS[0];
+      const key = Object.keys(island.table).find(range => {
+        const [min, max] = range.split('-').map(Number);
+        return first >= min && first <= max;
+      });
+      const encounter = key ? island.table[key] : 'Encuentro libre';
+      document.getElementById('combo-label').textContent = `Orden ${first}-${second} → ${encounter}`;
+      document.getElementById('dice-caption').textContent = `Dado A: ${a} · Dado B: ${b} (${island.name})`;
+    }
+    function throwPoly(sides, label) {
+      const val = 1 + Math.floor(Math.random() * sides);
+      document.getElementById('order-controls').classList.add('hidden');
+      document.getElementById('dice-stage').innerHTML = `<div class="poly-die spin" onclick="throwPoly(${sides},'${label}')"><small>d${sides}</small>${val}</div>`;
+      document.getElementById('dice-caption').textContent = `${label}: ${val}`;
     }
 
+    function initIslands() {
+      const sel = document.getElementById('island-select');
+      sel.innerHTML = ISLANDS.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+      renderIsland();
+      renderElite();
+    }
+    function renderIsland() {
+      const id = document.getElementById('island-select').value;
+      const island = ISLANDS.find(i => i.id === id);
+      const leader = state.assignedLeaders[id] || 'Sin asignar';
+      const rows = Object.entries(island.table).map(([k, v]) => `<span class="pill">${k}: ${v}</span>`).join(' ');
+      document.getElementById('island-info').innerHTML = `
+        <div><strong>Líder:</strong> ${leader} · <span class="pill">${island.leaderReward}</span></div>
+        <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">${rows}</div>`;
+    }
+    function assignLeader() {
+      const id = document.getElementById('island-select').value;
+      const used = Object.values(state.assignedLeaders);
+      const pool = LEADERS.filter(l => !used.includes(l));
+      if (!pool.length) return alert('Ya se asignaron todos los líderes.');
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      state.assignedLeaders[id] = pick;
+      save(); renderIsland();
+    }
+    function rollEliteFour() {
+      const pool = Array.from({ length: 12 }, (_, i) => i + 1);
+      const picks = [];
+      while (picks.length < 4) picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      state.eliteFour = picks;
+      state.eliteWins = 0;
+      save(); renderElite();
+    }
+    function winEliteBattle() {
+      state.eliteWins += 1;
+      state.players.forEach(p => p.revives += 1);
+      save(); renderPlayers(); renderElite();
+    }
+    function renderElite() {
+      const txt = state.eliteFour.length ? `d12: ${state.eliteFour.join(' · ')}` : 'Aún sin sortear';
+      document.getElementById('elite-info').innerHTML = `<strong>${txt}</strong> · Victorias: ${state.eliteWins} (+1 Revivir por victoria)`;
+    }
+
+    function renderPokedex() {
+      const q = (document.getElementById('dex-search').value || '').toLowerCase();
+      const filtered = POKEDEX.filter(p => `${p.num} ${p.name} ${p.patch}`.toLowerCase().includes(q));
+      document.getElementById('dex-list').innerHTML = filtered.map(p => `
+        <div class="item">
+          <div class="item-top"><strong>#${p.num} ${p.name}</strong><span class="pill pill-ok">${p.patch}</span></div>
+          <div style="color:var(--muted); font-size:0.88rem; margin-top:4px;">PS: ${p.hp} · Ataque: ${p.atk} — ${p.note}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderJourney() {
+      document.getElementById('deck-count').textContent = `Mazo: ${state.deck.length} · Descarte: ${state.discard.length}`;
+      document.getElementById('ultra-list').innerHTML = ULTRA_ITEMS.map(u => `<div class="item" style="padding:6px 10px;">${u}</div>`).join('');
+      document.getElementById('banned-list').innerHTML = BANNED_JOURNEY.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('journey-history').innerHTML = state.history.length
+        ? state.history.map(h => `<div class="item" style="padding:6px 10px;">${h}</div>`).join('')
+        : '<span class="pill">Sin robos aún</span>';
+    }
+    function drawJourney() {
+      if (!state.deck.length) return alert('Mazo vacío: pulsa "Barajar descarte".');
+      const card = state.deck.pop();
+      state.discard.push(card);
+      state.history.unshift(`${card.name} (${card.type})`);
+      state.history = state.history.slice(0, 12);
+      document.getElementById('drawn-card').innerHTML = `<strong>${card.name}</strong> <span class="pill">${card.type}</span><div style="color:var(--muted); margin-top:4px;">${card.text}</div>`;
+      save(); renderJourney();
+    }
+    function shuffleDeck() {
+      state.deck = [...state.deck, ...state.discard].sort(() => Math.random() - 0.5);
+      state.discard = [];
+      save(); renderJourney();
+    }
+
+    function exportSave() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'champions-journey-partida.json';
+      a.click();
+    }
+    function importSave(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state = { ...defaultState(), ...JSON.parse(reader.result) };
+        save(); renderAll();
+      };
+      reader.readAsText(file);
+    }
     function resetGame() {
-      if (!confirm('¿Reiniciar todos los contadores de la partida?')) return;
+      if (!confirm('¿Reiniciar toda la partida?')) return;
       state = defaultState();
-      save();
-      renderPlayers();
+      save(); renderAll();
     }
-
     function showTab(name, btn) {
       document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + name).classList.remove('hidden');
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       btn.classList.add('active');
     }
-
-    function roll2d6() {
-      const a = 1 + Math.floor(Math.random() * 6);
-      const b = 1 + Math.floor(Math.random() * 6);
-      document.getElementById('dice-result').innerHTML = `
-        <div class="dice-box">${a}</div>
-        <div class="dice-box">${b}</div>
-        <div style="margin-top:8px; color:var(--muted); font-size:0.9rem;">
-          Puedes leerlo como <strong>${a}-${b}</strong> o <strong>${b}-${a}</strong> en la tabla de la isla.
-        </div>
-      `;
+    function renderAll() {
+      renderCombatBtn();
+      renderPlayers();
+      initIslands();
+      renderPokedex();
+      renderJourney();
     }
-
-    function rollDie(sides, label) {
-      const n = 1 + Math.floor(Math.random() * sides);
-      document.getElementById('dice-result').innerHTML = `
-        <div class="dice-box">${n}</div>
-        <div style="margin-top:8px; color:var(--muted); font-size:0.9rem;">
-          Resultado de <strong>${label}</strong>
-        </div>
-      `;
-    }
-
-    renderPlayers();
+    renderAll();
   </script>
 </body>
 </html>
