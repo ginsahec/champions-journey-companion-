@@ -15,22 +15,24 @@
       --ok: #22c55e;
       --danger: #ef4444;
       --warn: #eab308;
+      --info: #38bdf8;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 48px; }
-    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 56px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     h1 { font-size: 1.2rem; margin: 0; color: var(--accent); }
     .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
     .tab {
       background: var(--card); color: var(--text); border: 1px solid #475569;
       padding: 8px 13px; border-radius: 10px; cursor: pointer; font-weight: 600;
     }
     .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 12px; }
     .card { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid #334155; }
-    .card h2 { margin: 0 0 10px; font-size: 1.03rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .card h2 { margin: 0 0 8px; font-size: 1.03rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 7px 0; }
+    .hint { color: var(--muted); font-size: 0.8rem; line-height: 1.35; margin: 2px 0 6px; }
     .btn {
       background: var(--card-light); color: var(--text); border: none; border-radius: 8px;
       padding: 7px 12px; font-weight: 600; cursor: pointer;
@@ -38,8 +40,10 @@
     .btn:hover { filter: brightness(1.14); }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-warn { background: var(--warn); color: #1c1917; }
+    .btn-info { background: var(--info); color: #082f49; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 4px 9px; font-size: 0.88rem; }
+    .btn-sm { padding: 4px 9px; font-size: 0.86rem; }
     .val { font-weight: 700; font-size: 1.02rem; min-width: 34px; text-align: center; }
     .pill {
       display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.78rem;
@@ -47,11 +51,23 @@
     }
     .pill-ok { color: #86efac; border-color: #166534; background: #052e16; }
     .pill-warn { color: #fde047; border-color: #854d0e; background: #422006; }
+    .pill-info { color: #7dd3fc; border-color: #0369a1; background: #082f49; }
     .hidden { display: none; }
     input, select {
       background: #0f172a; border: 1px solid #475569; color: var(--text);
       border-radius: 8px; padding: 6px 9px; font-weight: 600;
     }
+    .guide-bar {
+      background: #172554; border: 1px solid #1d4ed8; border-radius: 14px;
+      padding: 10px 14px; margin-bottom: 12px;
+    }
+    .guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 8px; }
+    .step-btn {
+      text-align: left; background: rgba(15, 23, 42, 0.75); border: 1px solid #3b82f6;
+      color: var(--text); border-radius: 10px; padding: 8px 10px; cursor: pointer;
+    }
+    .step-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .step-btn small { display: block; opacity: 0.85; font-size: 0.76rem; margin-top: 2px; }
     .tray {
       background: radial-gradient(circle at center, #14532d 0%, #052e16 100%);
       border: 2px solid #166534; border-radius: 16px; padding: 22px 14px;
@@ -100,15 +116,29 @@
     .poly-die small { font-size: 0.7rem; color: #475569; text-transform: uppercase; }
     .list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
     .item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; }
-    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     ul.compact { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    .count-group { display: inline-flex; align-items: center; gap: 4px; background: #0f172a; padding: 3px 8px; border-radius: 10px; border: 1px solid #475569; }
+    .count-btn {
+      background: var(--card-light); color: var(--text); border: none; border-radius: 6px;
+      width: 26px; height: 26px; font-weight: 700; cursor: pointer;
+    }
+    .count-btn.active { background: var(--accent); color: #fff; }
   </style>
 </head>
 <body>
   <header>
     <h1>⚡ Champion's Journey · Companion</h1>
     <div class="toolbar">
+      <div class="count-group" title="Máximo 4 jugadores">
+        <span style="font-size:0.82rem; color:var(--muted); margin-right:2px;">Jugadores:</span>
+        <button class="count-btn" data-count="1" onclick="setPlayerCount(1)">1</button>
+        <button class="count-btn" data-count="2" onclick="setPlayerCount(2)">2</button>
+        <button class="count-btn" data-count="3" onclick="setPlayerCount(3)">3</button>
+        <button class="count-btn" data-count="4" onclick="setPlayerCount(4)">4</button>
+      </div>
       <button id="combat-btn" class="btn btn-sm" onclick="toggleCombat()">Combate: OFF</button>
+      <button class="btn btn-sm btn-info" onclick="loadDemoGame()">Partida demo</button>
       <button class="btn btn-sm" onclick="exportSave()">Exportar JSON</button>
       <button class="btn btn-sm" onclick="document.getElementById('import-file').click()">Importar JSON</button>
       <input id="import-file" type="file" accept=".json" class="hidden" onchange="importSave(event)" />
@@ -116,21 +146,44 @@
     </div>
   </header>
 
+  <!-- GUÍA DE TURNO COLAPSABLE -->
+  <div class="guide-bar">
+    <div class="item-top">
+      <div>
+        <strong>🧭 Guía de turno (sin manual)</strong>
+        <span class="pill pill-info" id="setup-summary"></span>
+      </div>
+      <button class="btn btn-sm" onclick="toggleGuide()" id="guide-toggle-btn">Ocultar guía</button>
+    </div>
+    <div id="guide-body">
+      <div class="guide-steps">
+        <button class="step-btn active" onclick="selectStep(1, 'dados')">1. Explorar<small>Tira 2d6, elige orden A-B o B-A y mira la isla.</small></button>
+        <button class="step-btn" onclick="selectStep(2, 'journey')">2. Capturar / Robar<small>Usa Mazo Journey o tira captura (5 intentos).</small></button>
+        <button class="step-btn" onclick="selectStep(3, 'jugadores')">3. Combatir<small>Activa Combate: ON, baja PS y usa Revivir.</small></button>
+        <button class="step-btn" onclick="selectStep(4, 'jugadores')">4. Cerrar turno<small>Apaga combate, suma XP al tanque y +1 Huevo.</small></button>
+      </div>
+      <div class="hint" id="step-tip" style="margin-top:8px; color:#dbeafe;">
+        Paso 1: Ve a <strong>Dados, Islas y Líderes</strong>, lanza 2d6 y decide si lees el primer dado o el segundo para buscar el encuentro.
+      </div>
+    </div>
+  </div>
+
   <div class="tabs">
-    <button class="tab active" onclick="showTab('jugadores', this)">4 Jugadores</button>
+    <button class="tab active" onclick="showTab('jugadores', this)">Jugadores</button>
     <button class="tab" onclick="showTab('dados', this)">Dados, Islas y Líderes</button>
     <button class="tab" onclick="showTab('pokedex', this)">Pokédex y Erratas</button>
     <button class="tab" onclick="showTab('journey', this)">Mazo Journey</button>
-    <button class="tab" onclick="showTab('reglas', this)">Reglas rápidas</button>
+    <button class="tab" onclick="showTab('ayuda', this)">¿Atascado? / Reglas</button>
   </div>
 
-  <!-- 1. 4 JUGADORES -->
+  <!-- 1. JUGADORES (1 A 4) -->
   <section id="tab-jugadores" class="grid"></section>
 
   <!-- 2. DADOS, ISLAS Y LÍDERES -->
   <section id="tab-dados" class="grid hidden">
     <div class="card">
       <h2>Simulador de Dados</h2>
+      <div class="hint">Toca un dado o botón para lanzarlo. En rutas, 2d6 te deja elegir el orden de lectura.</div>
       <div class="toolbar" style="margin-bottom:10px;">
         <button class="btn btn-accent" onclick="throw2d6()">Lanzar 2d6 (Ruta)</button>
         <button class="btn" onclick="throwPoly(6, 'd6 Líder')">1d6</button>
@@ -152,6 +205,7 @@
 
     <div class="card">
       <h2>Islas (2d6) y Líderes sin repetir</h2>
+      <div class="hint">Asigna cada líder una sola vez para no repetir gimnasios en la mesa.</div>
       <div class="row">
         <select id="island-select" onchange="renderIsland()" style="flex:1;"></select>
         <button class="btn btn-sm btn-accent" onclick="assignLeader()">Asignar Líder (1d6)</button>
@@ -159,6 +213,7 @@
       <div id="island-info" class="item" style="margin-top:8px;"></div>
 
       <h2 style="margin-top:14px;">Liga Naranja · Alto Mando (4× d12)</h2>
+      <div class="hint">Cada victoria suma +1 Revivir a los jugadores activos en mesa.</div>
       <div class="row">
         <button class="btn btn-sm btn-ok" onclick="rollEliteFour()">Sortear Alto Mando</button>
         <button class="btn btn-sm" onclick="winEliteBattle()">+1 Victoria (+1 Revivir)</button>
@@ -170,6 +225,7 @@
   <!-- 3. POKÉDEX Y ERRATAS -->
   <section id="tab-pokedex" class="card hidden">
     <h2>Pokédex · Fuente única (con parches v.2.2)</h2>
+    <div class="hint">Si hay duda entre una carta impresa vieja y la app, manda la versión corregida/actualizada.</div>
     <div class="row">
       <input id="dex-search" type="text" placeholder="Buscar Pokémon o nº (ej. Seaking, 193)..." oninput="renderPokedex()" style="flex:1;" />
       <span class="pill pill-ok">Parches activos: Seaking · Yanma · Agua</span>
@@ -181,6 +237,7 @@
   <section id="tab-journey" class="grid hidden">
     <div class="card">
       <h2>Mazo Journey (sin retiradas)</h2>
+      <div class="hint">El mazo ya excluye cartas retiradas del Mapa Rápido para evitar atascos.</div>
       <div class="toolbar" style="margin-bottom:10px;">
         <button class="btn btn-accent" onclick="drawJourney()">Robar carta</button>
         <button class="btn" onclick="shuffleDeck()">Barajar descarte</button>
@@ -195,25 +252,44 @@
     <div class="card">
       <h2>Historial de robo y bloqueadas</h2>
       <div id="journey-history" class="list" style="margin-bottom:12px; max-height:170px;"></div>
-      <span class="pill">Retiradas en Mapa Rápido (bloqueadas)</span>
+      <span class="pill">Retiradas en Mapa Rápido (motivo: no aplican en este modo)</span>
       <ul class="compact" id="banned-list"></ul>
     </div>
   </section>
 
-  <!-- 5. REGLAS RÁPIDAS -->
-  <section id="tab-reglas" class="card hidden">
-    <h2>Referencia Mapa Rápido (v.2.2)</h2>
-    <ul class="compact">
-      <li><strong>Ratios de captura (5 intentos):</strong> 0 medallas = Pokéball · 1–2 = Superball · 3–4 = Ultraball.</li>
-      <li><strong>Premios de Líderes:</strong> T1: +30 XP / 350 ₽ · T2: +50 XP / 550 ₽ · T3: +70 XP / 750 ₽ · T4: +90 XP / 950 ₽.</li>
-      <li><strong>Huevo Extraño:</strong> eclosiona tras 4 turnos (1d10).</li>
-      <li><strong>Fósiles:</strong> revivir al conseguir 3 medallas.</li>
-      <li><strong>Isla Shamouti:</strong> Dadocarina disponible al llegar a 4 medallas.</li>
-    </ul>
+  <!-- 5. ASISTENTE ANTI-BLOQUEO Y REGLAS -->
+  <section id="tab-ayuda" class="grid hidden">
+    <div class="card">
+      <h2>🆘 Asistente "¿Nos hemos quedado atascados?"</h2>
+      <div class="row">
+        <select id="stuck-select" onchange="renderStuckHelp()" style="flex:1;">
+          <option value="xp">No me deja sumar XP del tanque</option>
+          <option value="dice">No sé qué dado tirar</option>
+          <option value="banned">Nos sale una carta retirada / extra</option>
+          <option value="fossils">Queremos revivir un fósil</option>
+          <option value="shamouti">Llegamos a 4 medallas (Shamouti)</option>
+          <option value="deck">Se agotó el mazo Journey</option>
+          <option value="players">Queremos cambiar de 4 a 2 o 3 jugadores</option>
+        </select>
+      </div>
+      <div id="stuck-answer" class="item" style="margin-top:8px; line-height:1.5;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Setup de mesa y reglas rápidas (v.2.2)</h2>
+      <ul class="compact">
+        <li><strong>En la mesa:</strong> islas/ciudades, insignias, medallas y tapetes/hojas de los jugadores activos.</li>
+        <li><strong>En la app:</strong> PS, Tanque XP, ₽, tiradas 2d6, Líderes sin repetir, Alto Mando y Mazo Journey.</li>
+        <li><strong>Ratios de captura (5 intentos):</strong> 0 med. = Pokéball · 1–2 = Superball · 3–4 = Ultraball.</li>
+        <li><strong>Premios de Líderes:</strong> T1: +30 XP / 350 ₽ · T2: +50 XP / 550 ₽ · T3: +70 XP / 750 ₽ · T4: +90 XP / 950 ₽.</li>
+        <li><strong>Huevo Extraño:</strong> eclosiona tras 4 turnos (tira 1d10).</li>
+      </ul>
+    </div>
   </section>
 
   <script>
-    const STORAGE_KEY = 'cj_companion_v2';
+    const STORAGE_KEY = 'cj_companion_v3';
+    const MAX_PLAYERS = 4;
 
     const ISLANDS = [
       { id: 'rosada', name: 'Isla Rosada (Tier 1)', leaderReward: '+30 XP / 350 ₽', table: { '1-2': 'Caterpie', '3-4': 'Pidgey', '5-6': 'Rattata' } },
@@ -244,6 +320,23 @@
       { name: 'Caramelo Raro', type: 'Objeto', text: 'Apoyo de evolución.' }
     ];
 
+    const STUCK_GUIDES = {
+      xp: '<strong>Solución:</strong> Si <em>Combate: ON</em> está activo, la app bloquea repartir XP del tanque. Termina el combate, pulsa <strong>Combate: OFF</strong> y vuelve a sumar.',
+      dice: '<strong>Regla rápida:</strong> <strong>2d6</strong> para rutas/encuentros, <strong>1d6</strong> para líderes, <strong>1d10</strong> al eclosionar Huevo Extraño (4/4) y <strong>1d12</strong> para sortear el Alto Mando.',
+      banned: '<strong>Solución:</strong> Apártala a un lado sin resolverla y roba otra. En <em>Mazo Journey</em> ya están bloqueadas las retiradas del Mapa Rápido.',
+      fossils: '<strong>Requisito:</strong> Solo se pueden revivir fósiles al alcanzar <strong>3 medallas</strong>. Hasta entonces, guárdalos en tu zona.',
+      shamouti: '<strong>Desbloqueo:</strong> Con <strong>4 medallas</strong> se habilita la Dadocarina de Isla Shamouti y el tramo final hacia la Liga Naranja.',
+      deck: '<strong>Solución:</strong> Ve a <em>Mazo Journey</em> y pulsa <strong>Barajar descarte</strong> para reconstruir el mazo.',
+      players: '<strong>Solución:</strong> Usa el selector <strong>Jugadores: 1 · 2 · 3 · 4</strong> arriba a la derecha. No borra los datos de los otros entrenadores.'
+    };
+
+    const STEP_TIPS = {
+      1: 'Paso 1 (Explorar): Ve a <strong>Dados, Islas y Líderes</strong>, lanza 2d6 y decide si lees A-B o B-A para buscar el encuentro.',
+      2: 'Paso 2 (Capturar / Robar): Roba en <strong>Mazo Journey</strong> o haz captura con hasta 5 intentos según tu bola actual.',
+      3: 'Paso 3 (Combatir): Pulsa <strong>Combate: ON</strong> arriba, ajusta <strong>PS</strong> y usa <strong>Revivir</strong> si cae un Pokémon.',
+      4: 'Paso 4 (Cerrar turno): Apaga el combate, suma <strong>XP</strong> al tanque y avanza <strong>Huevo (0/4)</strong> si corresponde.'
+    };
+
     const CUBE_ROTATIONS = {
       1: 'rotateX(0deg) rotateY(0deg)',
       2: 'rotateX(0deg) rotateY(-90deg)',
@@ -254,6 +347,8 @@
     };
 
     const defaultState = () => ({
+      playerCount: 4,
+      guideOpen: true,
       inCombat: false,
       players: [1, 2, 3, 4].map(i => ({ name: `Entrenador ${i}`, hp: 20, xp: 0, money: 0, badges: 0, egg: 0, revives: 0 })),
       assignedLeaders: {},
@@ -265,10 +360,51 @@
       last2d6: null
     });
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState();
+    function normalizeState(raw) {
+      const base = defaultState();
+      const merged = { ...base, ...(raw || {}) };
+      merged.playerCount = Math.max(1, Math.min(MAX_PLAYERS, Number(merged.playerCount) || 4));
+      const incoming = Array.isArray(raw?.players) ? raw.players : [];
+      merged.players = base.players.map((def, i) => ({ ...def, ...(incoming[i] || {}) }));
+      return merged;
+    }
+
+    let state = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'));
 
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     function ballByBadges(b) { return b >= 3 ? 'Ultraball' : b >= 1 ? 'Superball' : 'Pokéball'; }
+
+    function setPlayerCount(n) {
+      state.playerCount = Math.max(1, Math.min(MAX_PLAYERS, n));
+      save();
+      renderPlayerCountButtons();
+      renderPlayers();
+      renderSetupSummary();
+    }
+    function renderPlayerCountButtons() {
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.count) === state.playerCount);
+      });
+    }
+    function renderSetupSummary() {
+      document.getElementById('setup-summary').textContent = `${state.playerCount} jugador${state.playerCount > 1 ? 'es' : ''} activos · Máx. 4`;
+    }
+
+    function toggleGuide() {
+      state.guideOpen = !state.guideOpen;
+      save();
+      renderGuide();
+    }
+    function renderGuide() {
+      document.getElementById('guide-body').classList.toggle('hidden', !state.guideOpen);
+      document.getElementById('guide-toggle-btn').textContent = state.guideOpen ? 'Ocultar guía' : 'Mostrar guía';
+    }
+    function selectStep(step, tabName) {
+      document.querySelectorAll('.step-btn').forEach((b, idx) => b.classList.toggle('active', idx + 1 === step));
+      document.getElementById('step-tip').innerHTML = STEP_TIPS[step];
+      const tabBtn = [...document.querySelectorAll('.tab')].find(t => t.getAttribute('onclick')?.includes(`'${tabName}'`));
+      if (tabBtn) showTab(tabName, tabBtn);
+    }
 
     function toggleCombat() {
       state.inCombat = !state.inCombat;
@@ -283,14 +419,17 @@
 
     function renderPlayers() {
       const el = document.getElementById('tab-jugadores');
-      el.innerHTML = state.players.map((p, i) => `
+      const activePlayers = state.players.slice(0, state.playerCount);
+      el.innerHTML = activePlayers.map((p, i) => `
         <div class="card">
           <h2>
             <input type="text" value="${p.name}" onchange="updateName(${i}, this.value)" style="width:125px;" />
             <span class="pill">${ballByBadges(p.badges)}</span>
           </h2>
           <div class="row"><span>❤️ PS</span><div><button class="btn btn-sm" onclick="adj(${i},'hp',-1)">-1</button><span class="val">${p.hp}</span><button class="btn btn-sm" onclick="adj(${i},'hp',1)">+1</button></div></div>
+          <div class="hint">Vida actual del Pokémon activo en mesa.</div>
           <div class="row"><span>⭐ Tanque XP</span><div><button class="btn btn-sm" onclick="adj(${i},'xp',-10)">-10</button><span class="val">${p.xp}</span><button class="btn btn-sm" onclick="adj(${i},'xp',10)">+10</button></div></div>
+          <div class="hint">Se reparte al cerrar el combate (no durante).</div>
           <div class="row"><span>💰 ₽</span><div><button class="btn btn-sm" onclick="adj(${i},'money',-50)">-50</button><span class="val">${p.money}</span><button class="btn btn-sm" onclick="adj(${i},'money',50)">+50</button></div></div>
           <div class="row"><span>🏅 Medallas</span><div><button class="btn btn-sm" onclick="adj(${i},'badges',-1,0,4)">-</button><span class="val">${p.badges}/4</span><button class="btn btn-sm" onclick="adj(${i},'badges',1,0,4)">+</button></div></div>
           <div class="row"><span>🥚 Huevo</span><div><button class="btn btn-sm" onclick="adj(${i},'egg',-1,0,4)">-</button><span class="val">${p.egg}/4</span><button class="btn btn-sm" onclick="adj(${i},'egg',1,0,4)">+</button></div></div>
@@ -401,7 +540,7 @@
     }
     function winEliteBattle() {
       state.eliteWins += 1;
-      state.players.forEach(p => p.revives += 1);
+      for (let i = 0; i < state.playerCount; i++) state.players[i].revives += 1;
       save(); renderPlayers(); renderElite();
     }
     function renderElite() {
@@ -443,6 +582,31 @@
       save(); renderJourney();
     }
 
+    function renderStuckHelp() {
+      const key = document.getElementById('stuck-select').value;
+      document.getElementById('stuck-answer').innerHTML = STUCK_GUIDES[key] || '';
+    }
+
+    function loadDemoGame() {
+      if (!confirm('¿Cargar una partida de ejemplo para probar la app?')) return;
+      state = normalizeState({
+        playerCount: 3,
+        guideOpen: true,
+        inCombat: false,
+        players: [
+          { name: 'Ash', hp: 18, xp: 40, money: 450, badges: 2, egg: 3, revives: 1 },
+          { name: 'Misty', hp: 20, xp: 20, money: 350, badges: 1, egg: 1, revives: 0 },
+          { name: 'Tracey', hp: 16, xp: 60, money: 800, badges: 3, egg: 4, revives: 2 },
+          { name: 'Entrenador 4', hp: 20, xp: 0, money: 0, badges: 0, egg: 0, revives: 0 }
+        ],
+        assignedLeaders: { rosada: 'Brock', turi: 'Cissy' },
+        eliteFour: [2, 6, 9, 12],
+        eliteWins: 1,
+        history: ['Poción (Objeto)', 'Cambio de Entrenador (Evento)']
+      });
+      save(); renderAll();
+    }
+
     function exportSave() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -455,7 +619,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        state = { ...defaultState(), ...JSON.parse(reader.result) };
+        state = normalizeState(JSON.parse(reader.result));
         save(); renderAll();
       };
       reader.readAsText(file);
@@ -472,11 +636,15 @@
       btn.classList.add('active');
     }
     function renderAll() {
+      renderPlayerCountButtons();
+      renderSetupSummary();
+      renderGuide();
       renderCombatBtn();
       renderPlayers();
       initIslands();
       renderPokedex();
       renderJourney();
+      renderStuckHelp();
     }
     renderAll();
   </script>
