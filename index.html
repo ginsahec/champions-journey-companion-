@@ -67,7 +67,7 @@
       color: var(--text); border-radius: 10px; padding: 8px 10px; cursor: pointer;
     }
     .step-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .step-btn small { display: block; opacity: 0.85; font-size: 0.76rem; margin-top: 2px; }
+    .step-btn small { display: block; opacity: 0.88; font-size: 0.76rem; margin-top: 2px; line-height: 1.3; }
     .tray {
       background: radial-gradient(circle at center, #14532d 0%, #052e16 100%);
       border: 2px solid #166534; border-radius: 16px; padding: 22px 14px;
@@ -157,14 +157,12 @@
     </div>
     <div id="guide-body">
       <div class="guide-steps">
-        <button class="step-btn active" onclick="selectStep(1, 'dados')">1. Explorar<small>Tira 2d6, elige orden A-B o B-A y mira la isla.</small></button>
-        <button class="step-btn" onclick="selectStep(2, 'journey')">2. Capturar / Robar<small>Usa Mazo Journey o tira captura (5 intentos).</small></button>
-        <button class="step-btn" onclick="selectStep(3, 'jugadores')">3. Combatir<small>Activa Combate: ON, baja PS y usa Revivir.</small></button>
-        <button class="step-btn" onclick="selectStep(4, 'jugadores')">4. Cerrar turno<small>Apaga combate, suma XP al tanque y +1 Huevo.</small></button>
+        <button class="step-btn active" onclick="selectStep(1, 'dados')">1. Explorar una ruta<small>Tira 2 dados (A y B) y elige cuál manda para ver el Pokémon.</small></button>
+        <button class="step-btn" onclick="selectStep(2, 'journey')">2. Robar o capturar<small>Saca una carta de apoyo o intenta capturar (hasta 5 tiradas).</small></button>
+        <button class="step-btn" onclick="selectStep(3, 'jugadores')">3. Combatir<small>Activa Combate: ON, resta PS y usa Revivir si cae tu equipo.</small></button>
+        <button class="step-btn" onclick="selectStep(4, 'jugadores')">4. Cerrar turno<small>Apaga combate, pasa XP del tanque y suma +1 al Huevo.</small></button>
       </div>
-      <div class="hint" id="step-tip" style="margin-top:8px; color:#dbeafe;">
-        Paso 1: Ve a <strong>Dados, Islas y Líderes</strong>, lanza 2d6 y decide si lees el primer dado o el segundo para buscar el encuentro.
-      </div>
+      <div class="hint" id="step-tip" style="margin-top:8px; color:#dbeafe;"></div>
     </div>
   </div>
 
@@ -183,12 +181,12 @@
   <section id="tab-dados" class="grid hidden">
     <div class="card">
       <h2>Simulador de Dados</h2>
-      <div class="hint">Toca un dado o botón para lanzarlo. En rutas, 2d6 te deja elegir el orden de lectura.</div>
+      <div class="hint">Toca un dado o botón para lanzarlo. Para explorar una ruta, usa dos dados de 6 caras y decide qué dado lees primero.</div>
       <div class="toolbar" style="margin-bottom:10px;">
-        <button class="btn btn-accent" onclick="throw2d6()">Lanzar 2d6 (Ruta)</button>
-        <button class="btn" onclick="throwPoly(6, 'd6 Líder')">1d6</button>
-        <button class="btn" onclick="throwPoly(10, 'd10 Huevo')">1d10</button>
-        <button class="btn" onclick="throwPoly(12, 'd12 Alto Mando')">1d12</button>
+        <button class="btn btn-accent" onclick="throw2d6()">Lanzar 2 dados (Ruta)</button>
+        <button class="btn" onclick="throwPoly(6, 'Dado de 6 (Líder)')">1 dado (6 caras)</button>
+        <button class="btn" onclick="throwPoly(10, 'Dado de 10 (Huevo)')">1 dado (10 caras)</button>
+        <button class="btn" onclick="throwPoly(12, 'Dado de 12 (Alto Mando)')">1 dado (12 caras)</button>
       </div>
       <div class="tray">
         <div id="dice-stage" class="dice-stage"></div>
@@ -197,22 +195,22 @@
       <div id="order-controls" class="row hidden" style="margin-top:10px;">
         <span class="pill" id="combo-label"></span>
         <div>
-          <button class="btn btn-sm" onclick="setOrder('ab')">Orden A-B</button>
-          <button class="btn btn-sm" onclick="setOrder('ba')">Orden B-A</button>
+          <button class="btn btn-sm" onclick="setOrder('ab')">Leer A primero</button>
+          <button class="btn btn-sm" onclick="setOrder('ba')">Leer B primero</button>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <h2>Islas (2d6) y Líderes sin repetir</h2>
-      <div class="hint">Asigna cada líder una sola vez para no repetir gimnasios en la mesa.</div>
+      <h2>Islas y Líderes sin repetir</h2>
+      <div class="hint">Los tramos (ej. 1-2, 3-4) comparan el dado que elegiste leer primero. Si tu isla no coincide, usa la tabla física en mesa.</div>
       <div class="row">
         <select id="island-select" onchange="renderIsland()" style="flex:1;"></select>
-        <button class="btn btn-sm btn-accent" onclick="assignLeader()">Asignar Líder (1d6)</button>
+        <button class="btn btn-sm btn-accent" onclick="assignLeader()">Asignar Líder</button>
       </div>
       <div id="island-info" class="item" style="margin-top:8px;"></div>
 
-      <h2 style="margin-top:14px;">Liga Naranja · Alto Mando (4× d12)</h2>
+      <h2 style="margin-top:14px;">Liga Naranja · Alto Mando (4 tiradas de 12)</h2>
       <div class="hint">Cada victoria suma +1 Revivir a los jugadores activos en mesa.</div>
       <div class="row">
         <button class="btn btn-sm btn-ok" onclick="rollEliteFour()">Sortear Alto Mando</button>
@@ -225,7 +223,7 @@
   <!-- 3. POKÉDEX Y ERRATAS -->
   <section id="tab-pokedex" class="card hidden">
     <h2>Pokédex · Fuente única (con parches v.2.2)</h2>
-    <div class="hint">Si hay duda entre una carta impresa vieja y la app, manda la versión corregida/actualizada.</div>
+    <div class="hint">Si hay duda entre una carta impresa vieja y la app, manda la versión corregida o actualizada.</div>
     <div class="row">
       <input id="dex-search" type="text" placeholder="Buscar Pokémon o nº (ej. Seaking, 193)..." oninput="renderPokedex()" style="flex:1;" />
       <span class="pill pill-ok">Parches activos: Seaking · Yanma · Agua</span>
@@ -237,7 +235,7 @@
   <section id="tab-journey" class="grid hidden">
     <div class="card">
       <h2>Mazo Journey (sin retiradas)</h2>
-      <div class="hint">El mazo ya excluye cartas retiradas del Mapa Rápido para evitar atascos.</div>
+      <div class="hint">Cartas de apoyo o eventos. Ya excluye las cartas retiradas de este modo para evitar confusiones.</div>
       <div class="toolbar" style="margin-bottom:10px;">
         <button class="btn btn-accent" onclick="drawJourney()">Robar carta</button>
         <button class="btn" onclick="shuffleDeck()">Barajar descarte</button>
@@ -252,7 +250,7 @@
     <div class="card">
       <h2>Historial de robo y bloqueadas</h2>
       <div id="journey-history" class="list" style="margin-bottom:12px; max-height:170px;"></div>
-      <span class="pill">Retiradas en Mapa Rápido (motivo: no aplican en este modo)</span>
+      <span class="pill">Retiradas en Mapa Rápido (no se usan en este modo)</span>
       <ul class="compact" id="banned-list"></ul>
     </div>
   </section>
@@ -278,17 +276,17 @@
     <div class="card">
       <h2>Setup de mesa y reglas rápidas (v.2.2)</h2>
       <ul class="compact">
-        <li><strong>En la mesa:</strong> islas/ciudades, insignias, medallas y tapetes/hojas de los jugadores activos.</li>
-        <li><strong>En la app:</strong> PS, Tanque XP, ₽, tiradas 2d6, Líderes sin repetir, Alto Mando y Mazo Journey.</li>
-        <li><strong>Ratios de captura (5 intentos):</strong> 0 med. = Pokéball · 1–2 = Superball · 3–4 = Ultraball.</li>
-        <li><strong>Premios de Líderes:</strong> T1: +30 XP / 350 ₽ · T2: +50 XP / 550 ₽ · T3: +70 XP / 750 ₽ · T4: +90 XP / 950 ₽.</li>
-        <li><strong>Huevo Extraño:</strong> eclosiona tras 4 turnos (tira 1d10).</li>
+        <li>En la mesa van las islas, insignias, medallas y tapetes/hojas de los jugadores activos</li>
+        <li>En la app van los PS, Tanque XP, ₽, tiradas de ruta, Líderes sin repetir, Alto Mando y Mazo Journey</li>
+        <li>Captura (hasta 5 intentos): 0 medallas = Pokéball · 1–2 = Superball · 3–4 = Ultraball</li>
+        <li>Premios de Líderes: T1 +30 XP / 350 ₽ · T2 +50 XP / 550 ₽ · T3 +70 XP / 750 ₽ · T4 +90 XP / 950 ₽</li>
+        <li>Huevo Extraño: eclosiona tras 4 turnos (tira un dado de 10 caras)</li>
       </ul>
     </div>
   </section>
 
   <script>
-    const STORAGE_KEY = 'cj_companion_v3';
+    const STORAGE_KEY = 'cj_companion_v4';
     const MAX_PLAYERS = 4;
 
     const ISLANDS = [
@@ -322,7 +320,7 @@
 
     const STUCK_GUIDES = {
       xp: '<strong>Solución:</strong> Si <em>Combate: ON</em> está activo, la app bloquea repartir XP del tanque. Termina el combate, pulsa <strong>Combate: OFF</strong> y vuelve a sumar.',
-      dice: '<strong>Regla rápida:</strong> <strong>2d6</strong> para rutas/encuentros, <strong>1d6</strong> para líderes, <strong>1d10</strong> al eclosionar Huevo Extraño (4/4) y <strong>1d12</strong> para sortear el Alto Mando.',
+      dice: '<strong>Regla rápida:</strong> <strong>2 dados de 6</strong> para rutas, <strong>1 dado de 6</strong> para líderes, <strong>1 dado de 10</strong> al abrir el Huevo (4/4) y <strong>1 dado de 12</strong> para el Alto Mando.',
       banned: '<strong>Solución:</strong> Apártala a un lado sin resolverla y roba otra. En <em>Mazo Journey</em> ya están bloqueadas las retiradas del Mapa Rápido.',
       fossils: '<strong>Requisito:</strong> Solo se pueden revivir fósiles al alcanzar <strong>3 medallas</strong>. Hasta entonces, guárdalos en tu zona.',
       shamouti: '<strong>Desbloqueo:</strong> Con <strong>4 medallas</strong> se habilita la Dadocarina de Isla Shamouti y el tramo final hacia la Liga Naranja.',
@@ -331,10 +329,10 @@
     };
 
     const STEP_TIPS = {
-      1: 'Paso 1 (Explorar): Ve a <strong>Dados, Islas y Líderes</strong>, lanza 2d6 y decide si lees A-B o B-A para buscar el encuentro.',
-      2: 'Paso 2 (Capturar / Robar): Roba en <strong>Mazo Journey</strong> o haz captura con hasta 5 intentos según tu bola actual.',
-      3: 'Paso 3 (Combatir): Pulsa <strong>Combate: ON</strong> arriba, ajusta <strong>PS</strong> y usa <strong>Revivir</strong> si cae un Pokémon.',
-      4: 'Paso 4 (Cerrar turno): Apaga el combate, suma <strong>XP</strong> al tanque y avanza <strong>Huevo (0/4)</strong> si corresponde.'
+      1: 'Paso 1 (Explorar una ruta): Pulsa <strong>Lanzar 2 dados (Ruta)</strong>. Saldrán dos dados (A y B); elige <strong>Leer A primero</strong> o <strong>Leer B primero</strong> para decidir qué dado manda al mirar la tabla de tu isla (por ejemplo, si sale 6 y 4, leer A primero usa el 6). Si tu isla no está en la lista, mira la tabla física en la mesa.',
+      2: 'Paso 2 (Robar o capturar): Ve a <strong>Mazo Journey</strong> para sacar una carta útil o tira captura en mesa (hasta 5 intentos según tu bola).',
+      3: 'Paso 3 (Combatir): Pulsa <strong>Combate: ON</strong> arriba, baja <strong>PS</strong> cuando recibas daño y usa <strong>Revivir</strong> si cae un Pokémon.',
+      4: 'Paso 4 (Cerrar turno): Apaga el combate, reparte <strong>XP</strong> desde el tanque y suma <strong>+1 al Huevo</strong> si tocaba avanzar.'
     };
 
     const CUBE_ROTATIONS = {
@@ -495,8 +493,8 @@
         const [min, max] = range.split('-').map(Number);
         return first >= min && first <= max;
       });
-      const encounter = key ? island.table[key] : 'Encuentro libre';
-      document.getElementById('combo-label').textContent = `Orden ${first}-${second} → ${encounter}`;
+      const encounter = key ? island.table[key] : 'Sin rango exacto en esta tabla (mira la isla en mesa)';
+      document.getElementById('combo-label').textContent = `Lectura ${first}-${second} → ${encounter}`;
       document.getElementById('dice-caption').textContent = `Dado A: ${a} · Dado B: ${b} (${island.name})`;
     }
     function throwPoly(sides, label) {
@@ -520,6 +518,7 @@
       document.getElementById('island-info').innerHTML = `
         <div><strong>Líder:</strong> ${leader} · <span class="pill">${island.leaderReward}</span></div>
         <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">${rows}</div>`;
+      if (state.last2d6) setOrder(state.last2d6.order || 'ab');
     }
     function assignLeader() {
       const id = document.getElementById('island-select').value;
@@ -544,7 +543,7 @@
       save(); renderPlayers(); renderElite();
     }
     function renderElite() {
-      const txt = state.eliteFour.length ? `d12: ${state.eliteFour.join(' · ')}` : 'Aún sin sortear';
+      const txt = state.eliteFour.length ? `Sorteo: ${state.eliteFour.join(' · ')}` : 'Aún sin sortear';
       document.getElementById('elite-info').innerHTML = `<strong>${txt}</strong> · Victorias: ${state.eliteWins} (+1 Revivir por victoria)`;
     }
 
@@ -639,6 +638,7 @@
       renderPlayerCountButtons();
       renderSetupSummary();
       renderGuide();
+      document.getElementById('step-tip').innerHTML = STEP_TIPS[1];
       renderCombatBtn();
       renderPlayers();
       initIslands();
