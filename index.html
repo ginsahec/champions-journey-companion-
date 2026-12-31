@@ -62,13 +62,13 @@ function renderCombat(){
  const diceArea=document.createElement('section');diceArea.style.margin='12px 0';diceArea.style.padding='12px';diceArea.style.border='1px solid #526078';diceArea.style.borderRadius='8px';
  const diceTitle=document.createElement('strong');diceTitle.textContent='🎲 Dados digitales de combate (vista previa)';diceArea.append(diceTitle);
  const diceHelp=document.createElement('p');diceHelp.textContent='Ambos dados se lanzan a la vez. No se aplican PS hasta completar y validar los tipos, debilidades e inmunidades.';diceArea.append(diceHelp);
- const diceResult=document.createElement('p');diceResult.style.whiteSpace='pre-line';diceResult.textContent='Pulsa para lanzar los dos dados críticos.';diceArea.append(diceResult);
+ const diceResult=document.createElement('p');diceResult.style.whiteSpace='pre-line';const diceStorageKey='cj_dice_preview_'+String(game)+'_'+String(player.id)+'_'+String(combat.encounter_rolled_at);diceResult.textContent=localStorage.getItem(diceStorageKey)||'Pulsa para lanzar los dos dados críticos.';diceArea.append(diceResult);
  const diceButton=document.createElement('button');diceButton.type='button';diceButton.textContent='🎲 Lanzar dados de combate';
  diceButton.onclick=()=>{const mine=latestTeam.find(x=>String(x.id)===String(combat.active_pokemon_id));if(!mine){msg('Selecciona un combatiente',true);return}
  const wildDie=Number(wildStats?.critical_dice||0),ownDie=Number(mine.critical_dice||0);
  if(![4,6,8,10,12,20].includes(wildDie)||![4,6,8,10,12,20].includes(ownDie)){msg('Dado crítico no disponible',true);return}
  const roll=n=>{const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);return 1+bytes[0]%n};
- const a=roll(ownDie),b=roll(wildDie);diceResult.textContent=mine.pokemon_name+': D'+ownDie+' → '+a+' | Ataque '+mine.attack_base+' + '+a+' = '+(Number(mine.attack_base)+a)+'\n'+combat.pokemon_name+': D'+wildDie+' → '+b+' | Ataque '+wildStats.attack_base+' + '+b+' = '+(Number(wildStats.attack_base)+b)+'\nSin aplicar daño: faltan modificadores de tipo y resolución simultánea.';};
+ const a=roll(ownDie),b=roll(wildDie);diceResult.textContent=mine.pokemon_name+': D'+ownDie+' → '+a+' | Ataque '+mine.attack_base+' + '+a+' = '+(Number(mine.attack_base)+a)+'\n'+combat.pokemon_name+': D'+wildDie+' → '+b+' | Ataque '+wildStats.attack_base+' + '+b+' = '+(Number(wildStats.attack_base)+b)+'\nSin aplicar daño: faltan modificadores de tipo y resolución simultánea.';localStorage.setItem(diceStorageKey,diceResult.textContent);};
  diceArea.append(diceButton);box.append(diceArea);
  const controls=document.createElement('div');controls.className='combat-actions';const desc=document.createElement('p');desc.textContent='Corrección manual de PS (uso excepcional). Los dados digitales de arriba son una vista previa.';controls.append(desc);
  const damageLabel=document.createElement('label');damageLabel.htmlFor='combatDamage';damageLabel.textContent='Daño al rival: ';controls.append(damageLabel);
