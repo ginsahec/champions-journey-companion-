@@ -6,19 +6,19 @@ permissions:
 jobs:
   test-restore:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v3
         with:
           version: '2.84.2'
-      - name: Restaurar y verificar exclusivamente en Docker local
+      - name: Restaurar y auditar instancia temporal
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           report="$RUNNER_TEMP/restore-report.txt"
-          work=$(mktemp -d "$RUNNER_TEMP/supabase-restore.XXXXXX")
+          work=$(mktemp -d "$RUNNER_TEMP/restore.XXXXXX")
           cleanup() {
             if [[ -f "$work/supabase/config.toml" ]]; then
               (cd "$work" && supabase stop --no-backup >/dev/null 2>&1) || true
@@ -26,34 +26,38 @@ jobs:
             rm -rf -- "$work"
           }
           trap cleanup EXIT
-          echo 'Resultado: NO APTO (pendiente de validacion)' > "$report"
-          sql=supabase/migrations/20270101000100_initial_schema.sql
-          test -f "$sql"
+          echo 'NO APTO: pruebas pendientes o fallidas' > "$report"
+          sql="$GITHUB_WORKSPACE/supabase/migrations/20270101000100_initial_schema.sql"
+          test -s "$sql"
           sha256sum "$sql" | awk '{print "SHA-256: " $1}' >> "$report"
-          supabase --version | sed 's/^/Supabase CLI: /' >> "$report"
+          supabase --version >> "$report"
           docker --version >> "$report"
           test -z "${SUPABASE_ACCESS_TOKEN:-}"
           test -z "${SUPABASE_DB_URL:-}"
-          (cd "$work" && supabase init >/dev/null)
+          (cd "$work" && supabase init >/dev/null 2>&1)
+          id="restore$(openssl rand -hex 12)"
+          sed -i -E "s/^project_id = .*/project_id = \"$id\"/" "$work/supabase/config.toml"
+          grep -Fxq "project_id = \"$id\"" "$work/supabase/config.toml"
+          mkdir -p "$work/supabase/migrations"
           cp "$sql" "$work/supabase/migrations/"
-          (cd "$work" && supabase start >/dev/null)
-          db_container=$(docker ps --format '{{.Names}}' | grep -E '^supabase_db_' | grep "$(basename "$work")" | head -n 1 || true)
-          if [[ -z "$db_container" ]]; then
-            echo 'No se identifico el contenedor PostgreSQL local' >> "$report"
-            exit 1
-          fi
-          query() { docker exec "$db_container" psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$1"; }
+          (cd "$work" && supabase start >/dev/null 2>&1)
+          container="supabase_db_${id}"
+          actual=$(docker inspect --format '{{.Name}}' "$container")
+          [[ "$actual" == "/$container" ]]
+          image=$(docker inspect --format '{{.Config.Image}}' "$container")
+          [[ "$image" == *supabase/postgres* ]]
+          query() { docker exec "$container" psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$1"; }
           version=$(query 'SHOW server_version;')
           printf 'PostgreSQL: %s\n' "$version" >> "$report"
-          [[ "$version" == 17.* ]] || { echo 'Version PostgreSQL incompatible' >> "$report"; exit 1; }
+          [[ "$version" == 17.12* ]] || { echo 'Incompatibilidad pendiente: se exige PostgreSQL 17.12' >> "$report"; exit 1; }
           check() {
-            local label="$1" sql="$2" expected="$3" actual
-            actual=$(query "$sql")
-            if [[ "$actual" != "$expected" ]]; then
-              printf '%s: ERROR (esperado %s, obtenido %s)\n' "$label" "$expected" "$actual" >> "$report"
+            local name="$1" statement="$2" expected="$3" result
+            result=$(query "$statement")
+            if [[ "$result" != "$expected" ]]; then
+              printf '%s: ERROR\n' "$name" >> "$report"
               exit 1
             fi
-            printf '%s: OK (%s)\n' "$label" "$actual" >> "$report"
+            printf '%s: OK\n' "$name" >> "$report"
           }
           tables="'games','game_players','player_pokemon','pokemon_catalog','player_encounters','player_wild_combats','encounter_lookup','starter_choices'"
           funcs="'add_my_pokemon','change_my_pokemon_hp','choose_my_starter','create_game','is_game_member','join_game','my_wild_combat_action','prevent_wild_combat_replay','roll_my_encounter','update_my_trainer'"
@@ -61,14 +65,18 @@ jobs:
           check funciones "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs);" 10
           check politicas "SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename IN ($tables);" 9
           check rls "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ($tables) AND c.relrowsecurity;" 8
-          check indices "SELECT count(*) > 0 FROM pg_indexes WHERE schemaname='public' AND tablename IN ($tables);" t
-          check restricciones "SELECT count(*) > 0 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid WHERE t.relname IN ($tables) AND c.contype IN ('p','f','c','u');" t
           check trigger "SELECT count(*) FROM pg_trigger WHERE tgname='trg_prevent_wild_combat_replay' AND NOT tgisinternal;" 1
+          check search_path "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND NOT ('search_path=' = ANY(p.proconfig));" 0
           check propietarios "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND pg_get_userbyid(p.proowner) <> 'postgres';" 0
           check definers "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND p.prosecdef;" 9
-          check privilegios_public "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND has_function_privilege('public',p.oid,'EXECUTE');" 0
-          echo 'Resultado: APTO (controles estructurales y privilegios basicos)' >> "$report"
-      - name: Publicar informe temporal
+          check public_execute "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname='public' AND p.proname IN ($funcs) AND a.grantee=0 AND a.privilege_type='EXECUTE';" 0
+          for role in anon authenticated; do
+            check "execute_$role" "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname='public' AND p.proname IN ($funcs) AND a.grantee=(SELECT oid FROM pg_roles WHERE rolname='$role') AND a.privilege_type='EXECUTE';" 0
+          done
+          # No existe manifiesto independiente con definiciones verificadas.
+          echo 'PENDIENTE: comparacion individual de PK, FK, CHECK, UNIQUE e indices con referencia independiente' >> "$report"
+          exit 1
+      - name: Publicar informe
         if: always()
         uses: actions/upload-artifact@v4
         with:
