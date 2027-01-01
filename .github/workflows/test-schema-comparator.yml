@@ -1,0 +1,22 @@
+name: Test Schema Comparator
+on:
+  pull_request:
+    paths:
+      - 'supabase/tests/**'
+      - '.github/workflows/test-schema-comparator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-comparator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxis Python
+        run: python -m py_compile supabase/tests/compare_schema_manifest.py supabase/tests/test_compare_schema_manifest.py
+      - name: Ejecutar pruebas sinteticas
+        run: python -m unittest discover -s supabase/tests -p 'test_compare_schema_manifest.py' -v
