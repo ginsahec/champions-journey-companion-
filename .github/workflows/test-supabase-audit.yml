@@ -17,6 +17,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client
 
+      - name: Mostrar version de psql
+        shell: bash
+        run: psql --version
+
       - name: Verificar identidad de auditoria (solo lectura)
         shell: bash
         env:
@@ -33,16 +37,18 @@ jobs:
           trap 'rm -f -- "$error_file"' EXIT
           if ! resultado=$(psql --dbname="$SUPABASE_PROD_AUDIT_DB_URL" --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 --command='SELECT current_user, current_database();' 2>"$error_file"); then
             categoria='Otro error'
-            if grep -Eiq 'could not translate host name|name or service not known|temporary failure in name resolution|nodename nor servname|no such host' "$error_file"; then
-              categoria='DNS o resolucion de nombre'
+            if grep -Eiq 'password authentication failed|no password supplied|authentication failed|fe_sendauth|password is required|invalid password|scram authentication failed' "$error_file"; then
+              categoria='Autenticacion o contrasena'
+            elif grep -Eiq 'role .* does not exist|user .* does not exist|tenant .* (not found|invalid|unknown)|project .* not found|invalid (user|username|tenant)|unknown user' "$error_file"; then
+              categoria='Usuario o tenant incorrecto'
+            elif grep -Eiq 'could not translate host name|name or service not known|temporary failure in name resolution|nodename nor servname|no such host' "$error_file"; then
+              categoria='DNS'
             elif grep -Eiq 'connection timed out|timeout expired|connection refused|could not connect to server|network is unreachable|no route to host' "$error_file"; then
               categoria='Timeout o conexion rechazada'
-            elif grep -Eiq 'password authentication failed|no password supplied|authentication failed|fe_sendauth|password is required' "$error_file"; then
-              categoria='Autenticacion o contrasena'
-            elif grep -Eiq 'role .* does not exist|user .* does not exist|tenant|project not found|invalid user|invalid username|unknown user' "$error_file"; then
-              categoria='Usuario o tenant incorrecto'
-            elif grep -Eiq 'ssl|certificate|tls' "$error_file"; then
-              categoria='Error SSL'
+            elif grep -Eiq 'unsupported startup parameter|unsupported (option|parameter)|invalid (configuration parameter|value for parameter)|unrecognized configuration parameter|invalid command-line argument|options? .* not supported|pgoptions' "$error_file"; then
+              categoria='Configuracion de conexion o PGOPTIONS'
+            elif grep -Eiq 'ssl (handshake|negotiation|connection|error|is not enabled|is required|off)|tls (handshake|negotiation|alert|error)|certificate (verify failed|verification failed|has expired|is not yet valid|is revoked|unknown|required)|self-signed certificate|no pg_hba.conf entry .* (ssl off|no encryption)' "$error_file"; then
+              categoria='Negociacion SSL/TLS o certificado'
             fi
             printf 'Categoria: %s\n' "$categoria"
             exit 1
