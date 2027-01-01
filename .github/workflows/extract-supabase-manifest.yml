@@ -1,0 +1,58 @@
+name: Extraer manifiesto Supabase auditoria
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract-manifest:
+    runs-on: ubuntu-latest
+    environment: supabase-audit
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar cliente PostgreSQL
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: Extraer manifiesto de solo lectura
+        id: extract
+        shell: bash
+        env:
+          SUPABASE_PROD_AUDIT_DB_URL: ${{ secrets.SUPABASE_PROD_AUDIT_DB_URL }}
+          PGCONNECT_TIMEOUT: '10'
+        run: |
+          set -euo pipefail
+          umask 077
+          output="$RUNNER_TEMP/expected_schema.json"
+          errors=$(mktemp "$RUNNER_TEMP/manifest-errors.XXXXXX")
+          cleanup() { rm -f -- "$errors"; }
+          trap cleanup EXIT
+          test -n "$SUPABASE_PROD_AUDIT_DB_URL" || { echo 'Credencial de auditoria no disponible' >&2; exit 1; }
+          test -s supabase/tests/extract_schema_manifest.sql
+          if ! psql --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 \
+            --dbname="$SUPABASE_PROD_AUDIT_DB_URL" \
+            --command="SET statement_timeout = '30s';" \
+            --command='BEGIN TRANSACTION READ ONLY;' \
+            --file=supabase/tests/extract_schema_manifest.sql \
+            --command='COMMIT;' > "$output" 2> "$errors"; then
+            rm -f -- "$output"
+            echo 'Extraccion fallida' >&2
+            exit 1
+          fi
+          if ! jq -e 'type == "object" and .format_version == 1 and
+            (. as $root | ["tables","columns","constraints","indexes","functions","policies","triggers"] |
+            all(.[]; . as $k | ($root[$k] | type == "array")))' "$output" >/dev/null 2>&1; then
+            rm -f -- "$output"
+            echo 'Formato de manifiesto invalido' >&2
+            exit 1
+          fi
+          sha256sum "$output" | awk '{print "SHA-256 del manifiesto: " $1}'
+      - name: Publicar manifiesto temporal
+        if: ${{ success() && steps.extract.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: expected-schema
+          path: ${{ runner.temp }}/expected_schema.json
+          if-no-files-found: error
+          retention-days: 1
