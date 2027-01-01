@@ -12,7 +12,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: '2.84.2'
-      - name: Restaurar y auditar instancia temporal
+      - name: Restaurar y comparar exclusivamente en local
         shell: bash
         run: |
           set -euo pipefail
@@ -26,57 +26,91 @@ jobs:
             rm -rf -- "$work"
           }
           trap cleanup EXIT
-          echo 'NO APTO: pruebas pendientes o fallidas' > "$report"
+          echo 'Conclusion: NO APTO (pendiente)' > "$report"
           sql="$GITHUB_WORKSPACE/supabase/migrations/20270101000100_initial_schema.sql"
-          test -s "$sql"
-          sha256sum "$sql" | awk '{print "SHA-256: " $1}' >> "$report"
+          extractor="$GITHUB_WORKSPACE/supabase/tests/extract_schema_manifest.sql"
+          comparator="$GITHUB_WORKSPACE/supabase/tests/compare_schema_manifest.py"
+          expected="$RUNNER_TEMP/expected_schema.json"
+          restored="$work/restored_schema.json"
+          test -s "$sql" && test -s "$extractor" && test -s "$comparator"
+          sha256sum "$sql" | awk '{print "Migracion SHA-256: " $1}' >> "$report"
           supabase --version >> "$report"
           docker --version >> "$report"
-          test -z "${SUPABASE_ACCESS_TOKEN:-}"
-          test -z "${SUPABASE_DB_URL:-}"
+          test -z "${SUPABASE_ACCESS_TOKEN:-}" && test -z "${SUPABASE_DB_URL:-}"
+          # La referencia debe aprovisionarse mediante un canal protegido y verificado.
+          # No se descarga de URLs ni se reconstruye desde la migracion.
+          if [[ ! -s "$expected" ]]; then
+            echo 'NO APTO: referencia independiente no aprovisionada' >> "$report"
+            exit 1
+          fi
+          if [[ ! "${EXPECTED_SCHEMA_SHA256:-}" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo 'NO APTO: SHA-256 esperado ausente o invalido' >> "$report"
+            exit 1
+          fi
+          printf '%s  %s\n' "$EXPECTED_SCHEMA_SHA256" "$expected" | sha256sum --check --status || {
+            echo 'NO APTO: integridad de referencia incorrecta' >> "$report"
+            exit 1
+          }
+          python3 - "$expected" <<'PY'
+          import json,sys
+          with open(sys.argv[1],encoding='utf-8') as f: d=json.load(f)
+          sections=('tables','columns','constraints','indexes','policies','functions','triggers')
+          assert d.get('format_version')==1 and all(isinstance(d.get(k),list) for k in sections)
+          PY
+          sha256sum "$expected" | awk '{print "Referencia SHA-256: " $1}' >> "$report"
           (cd "$work" && supabase init >/dev/null 2>&1)
           id="restore$(openssl rand -hex 12)"
           sed -i -E "s/^project_id = .*/project_id = \"$id\"/" "$work/supabase/config.toml"
           grep -Fxq "project_id = \"$id\"" "$work/supabase/config.toml"
-          mkdir -p "$work/supabase/migrations"
           cp "$sql" "$work/supabase/migrations/"
-          (cd "$work" && supabase start >/dev/null 2>&1)
+          (cd "$work" && supabase start >/dev/null 2>&1) || {
+            echo 'NO APTO: fallo en restauracion local' >> "$report"
+            exit 1
+          }
           container="supabase_db_${id}"
-          actual=$(docker inspect --format '{{.Name}}' "$container")
-          [[ "$actual" == "/$container" ]]
-          image=$(docker inspect --format '{{.Config.Image}}' "$container")
-          [[ "$image" == *supabase/postgres* ]]
-          query() { docker exec "$container" psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$1"; }
+          [[ "$(docker inspect --format '{{.Name}}' "$container")" == "/$container" ]]
+          [[ "$(docker inspect --format '{{.Config.Image}}' "$container")" == *supabase/postgres* ]]
+          query() { docker exec "$container" psql -X -q -t -A -U postgres -d postgres -v ON_ERROR_STOP=1 -c "$1"; }
           version=$(query 'SHOW server_version;')
           printf 'PostgreSQL: %s\n' "$version" >> "$report"
-          [[ "$version" == 17.12* ]] || { echo 'Incompatibilidad pendiente: se exige PostgreSQL 17.12' >> "$report"; exit 1; }
+          [[ "$version" == 17.12* ]] || { echo 'NO APTO: version PostgreSQL diferente de 17.12' >> "$report"; exit 1; }
+          docker exec -i "$container" psql -X -q -t -A -U postgres -d postgres -v ON_ERROR_STOP=1 < "$extractor" > "$restored" 2>/dev/null || {
+            echo 'NO APTO: extractor local fallo' >> "$report"
+            exit 1
+          }
+          python3 - "$restored" <<'PY'
+          import json,sys
+          with open(sys.argv[1],encoding='utf-8') as f: d=json.load(f)
+          sections=('tables','columns','constraints','indexes','policies','functions','triggers')
+          assert d.get('format_version')==1 and all(isinstance(d.get(k),list) for k in sections)
+          PY
+          sha256sum "$restored" | awk '{print "Restaurado SHA-256: " $1}' >> "$report"
+          if python3 "$comparator" "$expected" "$restored" >/dev/null 2>&1; then
+            echo 'Comparador: exit 0, coincidencia estructural' >> "$report"
+          else
+            status=$?
+            printf 'Comparador: exit %s, NO APTO\n' "$status" >> "$report"
+            exit 1
+          fi
           check() {
-            local name="$1" statement="$2" expected="$3" result
+            local name="$1" statement="$2" expected_value="$3" result
             result=$(query "$statement")
-            if [[ "$result" != "$expected" ]]; then
-              printf '%s: ERROR\n' "$name" >> "$report"
-              exit 1
-            fi
+            [[ "$result" == "$expected_value" ]] || { printf '%s: ERROR\n' "$name" >> "$report"; exit 1; }
             printf '%s: OK\n' "$name" >> "$report"
           }
           tables="'games','game_players','player_pokemon','pokemon_catalog','player_encounters','player_wild_combats','encounter_lookup','starter_choices'"
           funcs="'add_my_pokemon','change_my_pokemon_hp','choose_my_starter','create_game','is_game_member','join_game','my_wild_combat_action','prevent_wild_combat_replay','roll_my_encounter','update_my_trainer'"
-          check tablas "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ($tables);" 8
-          check funciones "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs);" 10
-          check politicas "SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename IN ($tables);" 9
           check rls "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ($tables) AND c.relrowsecurity;" 8
           check trigger "SELECT count(*) FROM pg_trigger WHERE tgname='trg_prevent_wild_combat_replay' AND NOT tgisinternal;" 1
-          check search_path "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND NOT ('search_path=' = ANY(p.proconfig));" 0
-          check propietarios "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND pg_get_userbyid(p.proowner) <> 'postgres';" 0
+          check propietarios "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND pg_get_userbyid(p.proowner)<>'postgres';" 0
           check definers "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND p.prosecdef;" 9
+          check search_path "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND NOT ('search_path='=ANY(p.proconfig));" 0
           check public_execute "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname='public' AND p.proname IN ($funcs) AND a.grantee=0 AND a.privilege_type='EXECUTE';" 0
           for role in anon authenticated; do
             check "execute_$role" "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname='public' AND p.proname IN ($funcs) AND a.grantee=(SELECT oid FROM pg_roles WHERE rolname='$role') AND a.privilege_type='EXECUTE';" 0
           done
-          # No existe manifiesto independiente con definiciones verificadas.
-          echo 'PENDIENTE: comparacion individual de PK, FK, CHECK, UNIQUE e indices con referencia independiente' >> "$report"
-          exit 1
-      - name: Publicar informe
+          echo 'Conclusion: APTO para revision de seguridad adicional' >> "$report"
+      - name: Publicar informe temporal
         if: always()
         uses: actions/upload-artifact@v4
         with:
