@@ -1,0 +1,63 @@
+name: Exportar esquema Supabase auditoria
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exportar-esquema:
+    runs-on: ubuntu-latest
+    environment: supabase-audit
+    steps:
+      - name: Instalar cliente PostgreSQL
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Verificar identidad y exportar esquema public
+        id: export
+        shell: bash
+        env:
+          SUPABASE_PROD_AUDIT_DB_URL: ${{ secrets.SUPABASE_PROD_AUDIT_DB_URL }}
+          PGCONNECT_TIMEOUT: '10'
+          OUTPUT_FILE: ${{ runner.temp }}/schema-public.sql
+        run: |
+          set -euo pipefail
+          umask 077
+          error_file=$(mktemp)
+          trap 'rm -f -- "$error_file"' EXIT
+          if [[ -z "$SUPABASE_PROD_AUDIT_DB_URL" ]]; then
+            echo 'Falta la credencial de auditoria.' >&2
+            exit 1
+          fi
+          if ! identity=$(psql --dbname="$SUPABASE_PROD_AUDIT_DB_URL" --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 --command='SELECT current_user, current_database();' 2>"$error_file"); then
+            echo 'No se pudo verificar la identidad de auditoria.' >&2
+            exit 1
+          fi
+          if [[ ! "$identity" =~ ^companion_schema_audit\|[^\|[:space:]]+$ ]]; then
+            echo 'Identidad de auditoria no autorizada.' >&2
+            exit 1
+          fi
+          if ! pg_dump --dbname="$SUPABASE_PROD_AUDIT_DB_URL" --schema-only --no-owner --no-privileges --schema=public --file="$OUTPUT_FILE" 2>"$error_file"; then
+            rm -f -- "$OUTPUT_FILE"
+            echo 'La exportacion del esquema ha fallado.' >&2
+            exit 1
+          fi
+          if [[ ! -s "$OUTPUT_FILE" ]]; then
+            rm -f -- "$OUTPUT_FILE"
+            echo 'La exportacion no ha generado un archivo valido.' >&2
+            exit 1
+          fi
+          echo 'Esquema exportado correctamente.'
+
+      - name: Publicar artefacto de esquema
+        if: ${{ success() && steps.export.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: schema-public
+          path: ${{ runner.temp }}/schema-public.sql
+          if-no-files-found: error
+          retention-days: 1
