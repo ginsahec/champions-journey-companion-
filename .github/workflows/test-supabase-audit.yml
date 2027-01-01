@@ -9,6 +9,7 @@ permissions:
 jobs:
   comprobar-conexion:
     runs-on: ubuntu-latest
+    environment: supabase-audit
     steps:
       - name: Instalar cliente PostgreSQL
         shell: bash
