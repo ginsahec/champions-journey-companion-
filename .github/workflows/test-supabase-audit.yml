@@ -26,7 +26,6 @@ jobs:
         env:
           SUPABASE_PROD_AUDIT_DB_URL: ${{ secrets.SUPABASE_PROD_AUDIT_DB_URL }}
           PGCONNECT_TIMEOUT: '10'
-          PGOPTIONS: '-c default_transaction_read_only=on'
         run: |
           set -euo pipefail
           if [[ -z "$SUPABASE_PROD_AUDIT_DB_URL" ]]; then
