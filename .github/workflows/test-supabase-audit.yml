@@ -29,8 +29,22 @@ jobs:
             echo 'Falta el secreto de conexion de auditoria.' >&2
             exit 1
           fi
-          if ! resultado=$(psql --dbname="$SUPABASE_PROD_AUDIT_DB_URL" --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 --command='SELECT current_user, current_database();' 2>/dev/null); then
-            echo 'No se pudo completar la consulta de identidad de auditoria.' >&2
+          error_file=$(mktemp)
+          trap 'rm -f -- "$error_file"' EXIT
+          if ! resultado=$(psql --dbname="$SUPABASE_PROD_AUDIT_DB_URL" --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 --command='SELECT current_user, current_database();' 2>"$error_file"); then
+            categoria='Otro error'
+            if grep -Eiq 'could not translate host name|name or service not known|temporary failure in name resolution|nodename nor servname|no such host' "$error_file"; then
+              categoria='DNS o resolucion de nombre'
+            elif grep -Eiq 'connection timed out|timeout expired|connection refused|could not connect to server|network is unreachable|no route to host' "$error_file"; then
+              categoria='Timeout o conexion rechazada'
+            elif grep -Eiq 'password authentication failed|no password supplied|authentication failed|fe_sendauth|password is required' "$error_file"; then
+              categoria='Autenticacion o contrasena'
+            elif grep -Eiq 'role .* does not exist|user .* does not exist|tenant|project not found|invalid user|invalid username|unknown user' "$error_file"; then
+              categoria='Usuario o tenant incorrecto'
+            elif grep -Eiq 'ssl|certificate|tls' "$error_file"; then
+              categoria='Error SSL'
+            fi
+            printf 'Categoria: %s\n' "$categoria"
             exit 1
           fi
           if [[ ! "$resultado" =~ ^companion_schema_audit\|[^\|[:space:]]+$ ]]; then
