@@ -1,0 +1,78 @@
+name: Test Supabase Local Restore
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '2.84.2'
+      - name: Restaurar y verificar exclusivamente en Docker local
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          report="$RUNNER_TEMP/restore-report.txt"
+          work=$(mktemp -d "$RUNNER_TEMP/supabase-restore.XXXXXX")
+          cleanup() {
+            if [[ -f "$work/supabase/config.toml" ]]; then
+              (cd "$work" && supabase stop --no-backup >/dev/null 2>&1) || true
+            fi
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          echo 'Resultado: NO APTO (pendiente de validacion)' > "$report"
+          sql=supabase/migrations/20270101000100_initial_schema.sql
+          test -f "$sql"
+          sha256sum "$sql" | awk '{print "SHA-256: " $1}' >> "$report"
+          supabase --version | sed 's/^/Supabase CLI: /' >> "$report"
+          docker --version >> "$report"
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_DB_URL:-}"
+          (cd "$work" && supabase init >/dev/null)
+          cp "$sql" "$work/supabase/migrations/"
+          (cd "$work" && supabase start >/dev/null)
+          db_container=$(docker ps --format '{{.Names}}' | grep -E '^supabase_db_' | grep "$(basename "$work")" | head -n 1 || true)
+          if [[ -z "$db_container" ]]; then
+            echo 'No se identifico el contenedor PostgreSQL local' >> "$report"
+            exit 1
+          fi
+          query() { docker exec "$db_container" psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$1"; }
+          version=$(query 'SHOW server_version;')
+          printf 'PostgreSQL: %s\n' "$version" >> "$report"
+          [[ "$version" == 17.* ]] || { echo 'Version PostgreSQL incompatible' >> "$report"; exit 1; }
+          check() {
+            local label="$1" sql="$2" expected="$3" actual
+            actual=$(query "$sql")
+            if [[ "$actual" != "$expected" ]]; then
+              printf '%s: ERROR (esperado %s, obtenido %s)\n' "$label" "$expected" "$actual" >> "$report"
+              exit 1
+            fi
+            printf '%s: OK (%s)\n' "$label" "$actual" >> "$report"
+          }
+          tables="'games','game_players','player_pokemon','pokemon_catalog','player_encounters','player_wild_combats','encounter_lookup','starter_choices'"
+          funcs="'add_my_pokemon','change_my_pokemon_hp','choose_my_starter','create_game','is_game_member','join_game','my_wild_combat_action','prevent_wild_combat_replay','roll_my_encounter','update_my_trainer'"
+          check tablas "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ($tables);" 8
+          check funciones "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs);" 10
+          check politicas "SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename IN ($tables);" 9
+          check rls "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ($tables) AND c.relrowsecurity;" 8
+          check indices "SELECT count(*) > 0 FROM pg_indexes WHERE schemaname='public' AND tablename IN ($tables);" t
+          check restricciones "SELECT count(*) > 0 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid WHERE t.relname IN ($tables) AND c.contype IN ('p','f','c','u');" t
+          check trigger "SELECT count(*) FROM pg_trigger WHERE tgname='trg_prevent_wild_combat_replay' AND NOT tgisinternal;" 1
+          check propietarios "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND pg_get_userbyid(p.proowner) <> 'postgres';" 0
+          check definers "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND p.prosecdef;" 9
+          check privilegios_public "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ($funcs) AND has_function_privilege('public',p.oid,'EXECUTE');" 0
+          echo 'Resultado: APTO (controles estructurales y privilegios basicos)' >> "$report"
+      - name: Publicar informe temporal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-local-restore-report
+          path: ${{ runner.temp }}/restore-report.txt
+          if-no-files-found: warn
+          retention-days: 1
