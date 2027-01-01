@@ -1,0 +1,2 @@
+Conexión GitHub MCP verificada.
+Prueba de escritura en develop.
