@@ -1,0 +1,40 @@
+name: Test conexion Supabase auditoria
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar-conexion:
+    runs-on: ubuntu-latest
+    environment: supabase-audit
+    steps:
+      - name: Instalar cliente PostgreSQL
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Verificar identidad de auditoria (solo lectura)
+        shell: bash
+        env:
+          SUPABASE_PROD_AUDIT_DB_URL: ${{ secrets.SUPABASE_PROD_AUDIT_DB_URL }}
+          PGCONNECT_TIMEOUT: '10'
+          PGOPTIONS: '-c default_transaction_read_only=on'
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_PROD_AUDIT_DB_URL" ]]; then
+            echo 'Falta el secreto de conexion de auditoria.' >&2
+            exit 1
+          fi
+          if ! resultado=$(psql --dbname="$SUPABASE_PROD_AUDIT_DB_URL" --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 --command='SELECT current_user, current_database();' 2>/dev/null); then
+            echo 'No se pudo completar la consulta de identidad de auditoria.' >&2
+            exit 1
+          fi
+          if [[ ! "$resultado" =~ ^companion_schema_audit\|[^\|[:space:]]+$ ]]; then
+            echo 'La identidad de la conexion no coincide con companion_schema_audit.' >&2
+            exit 1
+          fi
+          echo 'Conexion de auditoria verificada con el usuario esperado.'
