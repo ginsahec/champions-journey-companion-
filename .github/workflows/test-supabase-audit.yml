@@ -29,25 +29,63 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$SUPABASE_PROD_AUDIT_DB_URL" ]]; then
-            echo 'Falta el secreto de conexion de auditoria.' >&2
+            printf 'Campo incorrecto: SUPABASE_PROD_AUDIT_DB_URL\n'
             exit 1
           fi
+          uri="$SUPABASE_PROD_AUDIT_DB_URL"
+          if [[ "$uri" != postgresql://* ]]; then
+            printf 'Campo incorrecto: esquema\n'
+            exit 1
+          fi
+          rest="${uri#postgresql://}"
+          authority="${rest%%/*}"
+          if [[ "$authority" != *@* || -z "${authority%%@*}" ]]; then
+            printf 'Campo incorrecto: usuario\n'
+            exit 1
+          fi
+          server="${authority##*@}"
+          if [[ -z "$server" || "$server" == :* ]]; then
+            printf 'Campo incorrecto: servidor\n'
+            exit 1
+          fi
+          if [[ "$rest" != */* ]]; then
+            printf 'Campo incorrecto: base_de_datos\n'
+            exit 1
+          fi
+          database_and_query="${rest#*/}"
+          database="${database_and_query%%\?*}"
+          if [[ -z "$database" ]]; then
+            printf 'Campo incorrecto: base_de_datos\n'
+            exit 1
+          fi
+          if [[ "$database_and_query" != *\?* ]]; then
+            printf 'Campo incorrecto: sslmode\n'
+            exit 1
+          fi
+          query="${database_and_query#*\?}"
+          if [[ "&$query&" != *"&sslmode=require&"* ]]; then
+            printf 'Campo incorrecto: sslmode\n'
+            exit 1
+          fi
+          unset uri rest authority server database_and_query database query
           error_file=$(mktemp)
           trap 'rm -f -- "$error_file"' EXIT
           if ! resultado=$(psql --dbname="$SUPABASE_PROD_AUDIT_DB_URL" --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 --command='SELECT current_user, current_database();' 2>"$error_file"); then
-            categoria='Otro error'
-            if grep -Eiq 'password authentication failed|no password supplied|authentication failed|fe_sendauth|password is required|invalid password|scram authentication failed' "$error_file"; then
-              categoria='Autenticacion o contrasena'
-            elif grep -Eiq 'role .* does not exist|user .* does not exist|tenant .* (not found|invalid|unknown)|project .* not found|invalid (user|username|tenant)|unknown user' "$error_file"; then
-              categoria='Usuario o tenant incorrecto'
-            elif grep -Eiq 'could not translate host name|name or service not known|temporary failure in name resolution|nodename nor servname|no such host' "$error_file"; then
-              categoria='DNS'
-            elif grep -Eiq 'connection timed out|timeout expired|connection refused|could not connect to server|network is unreachable|no route to host' "$error_file"; then
-              categoria='Timeout o conexion rechazada'
-            elif grep -Eiq 'unsupported startup parameter|unsupported (option|parameter)|invalid (configuration parameter|value for parameter)|unrecognized configuration parameter|invalid command-line argument|options? .* not supported|pgoptions' "$error_file"; then
-              categoria='Configuracion de conexion o PGOPTIONS'
-            elif grep -Eiq 'ssl (handshake|negotiation|connection|error|is not enabled|is required|off)|tls (handshake|negotiation|alert|error)|certificate (verify failed|verification failed|has expired|is not yet valid|is revoked|unknown|required)|self-signed certificate|no pg_hba.conf entry .* (ssl off|no encryption)' "$error_file"; then
-              categoria='Negociacion SSL/TLS o certificado'
+            categoria='Otro error no reconocido'
+            if grep -Eiq 'invalid URI query parameter|invalid URI|invalid connection URI|missing .* (in connection URI|in URI)|invalid percent-encoded token|invalid percent-encoding|invalid URI escape' "$error_file"; then
+              categoria='Error de formato de URI PostgreSQL'
+            elif grep -Eiq 'invalid connection option|invalid connection option name|invalid keyword/value pair|unrecognized (connection|configuration) (option|parameter)|unsupported startup parameter|invalid connection parameter|invalid (configuration parameter|value for parameter)' "$error_file"; then
+              categoria='Parametros de conexion no reconocidos'
+            elif grep -Eiq 'database .* does not exist|unknown database|database .* not found' "$error_file"; then
+              categoria='Base de datos inexistente'
+            elif grep -Eiq 'tenant .* (not found|invalid|unknown)|project .* not found|invalid (user|username|tenant)|unknown user|role .* does not exist|user .* does not exist|supavisor.*(reject|invalid|unknown|tenant)' "$error_file"; then
+              categoria='Usuario o tenant rechazado por Supavisor'
+            elif grep -Eiq 'SSL handshake failed|TLS handshake failed|SSL negotiation failed|TLS negotiation failed|certificate verify failed|certificate verification failed|self-signed certificate|SSL error:|TLS alert|server does not support SSL|SSL is required|certificate has expired|certificate is not yet valid' "$error_file"; then
+              categoria='Fallo de negociacion SSL/TLS'
+            elif grep -Eiq 'password authentication failed|no password supplied|authentication failed|fe_sendauth|password is required|invalid password|scram authentication failed' "$error_file"; then
+              categoria='Fallo de autenticacion'
+            elif grep -Eiq 'could not translate host name|name or service not known|temporary failure in name resolution|nodename nor servname|no such host|connection timed out|timeout expired|connection refused|network is unreachable|no route to host|could not connect to server' "$error_file"; then
+              categoria='Error de red'
             fi
             printf 'Categoria: %s\n' "$categoria"
             exit 1
